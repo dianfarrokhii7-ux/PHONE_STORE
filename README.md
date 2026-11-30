@@ -20,3 +20,7 @@ Push the project to GitHub and connect the repository to Render as a Node Web Se
 - Three.js is loaded from a CDN; the 3D scenes require an internet connection to fetch it.
 - The free/in-memory server keeps player presence, chat, social posts, offers and loans in RAM. A Render restart clears those server-side records. Use PostgreSQL (or another persistent database) before treating loans, transactions, or long-term social history as permanent.
 - Online scores and game state are client-reported and are not cheat-proof. The multiplayer mall is not a full physics-based MMO world.
+
+
+## 3.0.1 startup fix
+- Fixed a JavaScript initialization-order error: `PARTS` was reading `PART_TIERS` before its declaration. The declarations are now ordered correctly so the game can render its startup screen.
