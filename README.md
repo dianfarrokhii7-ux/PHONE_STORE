@@ -1,8 +1,20 @@
 # Phone Tycoon Online
-Local: `npm install && npm start` then open http://localhost:3000
-GitHub: create a repo, upload these files (or `git init && git add . && git commit -m init && git push`).
-Render: New + > Web Service > connect the repo. Build `npm install`, Start `npm start` (render.yaml does this for you).
-Note: leaderboard is in memory; it resets when the free Render server restarts. Scores are reported by the client, so it is not cheat-proof.
 
+## Run locally
+`npm install && npm start` then open http://localhost:3000
 
-Online features: live rival leaderboard, competitor phone showcases, and in-memory direct messages using Socket.IO. The free Render instance may sleep/restart; online presence and direct-message history are currently held in server memory and reset on restart.
+## Deploy
+Push the project to GitHub and connect the repository to Render as a Node Web Service. Build command: `npm install`; start command: `npm start`. `render.yaml` contains the same configuration.
+
+## Added systems
+- Expanded phone design catalog with named chipset, display, camera, battery and memory options.
+- OS customization for wallpaper theme, RAM profile and performance profile, plus additional OS feature unlocks.
+- Accessories inventory with buy/sell actions.
+- Online finance offers, player-to-player loans and full repayment.
+- 3D mall scene with player shop fronts, local movement controls and live player position updates.
+- Player phone listings and online purchase flow.
+- Shared world clock: the server advances the shared game month once per real minute.
+- Gramly-style public player posts with phone showcase details, alongside direct messages.
+
+## Important limitations
+The free/in-memory server keeps player presence, chat, social posts, offers and loans in RAM. A Render restart clears those server-side records. Use PostgreSQL (or another persistent database) before treating loans, transactions, or long-term social history as permanent. Online scores and game state are client-reported and are not cheat-proof. The 3D mall is a lightweight prototype scene, not a full physics-based multiplayer world.
