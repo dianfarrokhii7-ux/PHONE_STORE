@@ -1,17 +1,22 @@
-# Phone Tycoon Online — Open World 4.2.2
+# Phone Tycoon Online — Open World 4.2.3
+
+## Fixes
+- Converted the supplied GLB's legacy specular-glossiness material to core glTF metallic-roughness while preserving its embedded city texture.
+- Explicit sRGB texture handling and non-white world palette.
+- More visible third-person camera angle and closer initial storefront placement.
+- The original supplied `low_poly_city_v2.glb` is included at `public/assets/low_poly_city_v2.glb`.
 
 ## Deploy
-1. Upload the complete `phone-tycoon-online` folder contents to the GitHub repository root (keep `public/assets/low_poly_city_v2.glb`).
-2. Render build command: `npm install`
-3. Render start command: `npm start`
-4. After deploy, open `/world-check` and verify the JSON response. Also open `/assets/low_poly_city_v2.glb`; it should download/serve the 2.4 MB GLB.
-5. Hard refresh the game with Ctrl+F5.
+Replace the repository contents with this folder, commit and push. Render installs dependencies using `npm install` and starts with `npm start`.
 
-## Open-world controls
-- WASD / arrow keys: walk or drive
-- E: enter/exit a nearby car
-- P: open personal phone
-- Esc: close phone and return to the city
-- Touch D-pad and on-screen actions are available on mobile.
+## Checks
+The archive and GLB container were structurally validated. Browser/WebGL rendering still needs to be verified on the live Render deployment.
 
-The original uploaded `low_poly_city_v2.glb` is bundled at `public/assets/low_poly_city_v2.glb` and loaded from the same Render origin. Three.js and GLTFLoader are served from the installed `three@0.128.0` package on the same origin.
+
+## Version 4.3.0 – controls, vehicles and performance
+- Improved keyboard and touch movement; stuck movement keys are cleared when the window loses focus or the tab is hidden.
+- Vehicle entry now uses a practical proximity check. Online cars synchronize driver movement and seat occupancy.
+- Each car supports up to four online players (one driver and three passengers); only the driver controls the car.
+- Reduced rendering cost on mobile and desktop by lowering pixel ratio caps and disabling expensive real-time shadows in the city scene.
+
+Note: browser/device runtime testing is still required after deployment; static syntax and package checks do not prove performance on every phone or PC.
