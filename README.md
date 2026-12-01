@@ -1,4 +1,4 @@
-# Phone Tycoon Online — 3D Hub Update
+# Phone Tycoon Online — Open World City Update
 
 ## Run locally
 `npm install && npm start` then open http://localhost:3000
@@ -33,3 +33,22 @@ Push the project to GitHub and connect the repository to Render as a Node Web Se
 - Design Lab: button/port layout editor (power, volume, fingerprint, USB-C, 3.5mm jack) drawn on the phone preview; ergonomics score feeds rating.
 - OS Studio: kernel base (AOSP / Linux / Custom), dev team, optimization levels, feature dependencies, monthly bugs, bug fixing, versioned releases.
 - Gramly → ⭐ Reviews: ranks all phones (yours, online players, AI rivals) with breakdown and a written verdict.
+
+
+## 4.1.0 — Open-world city update
+- A full-screen third-person city mode now starts after choosing a company; the existing phone apps open as an in-world handheld phone overlay and can be closed to return to the city.
+- Added the supplied `low_poly_city_v2.glb` as the central city environment, with a connected road grid, additional buildings, sidewalks, trees and spaced player storefronts.
+- Added a third-person player model with visible hands and individual fingers, plus a phone prop positioned in the character's right hand. The phone is raised while the in-game phone UI is open.
+- Added drivable cars (`WASD` / arrow keys after entering), on-foot movement, keyboard `E` to enter/exit, touch movement controls, and online player avatar position updates.
+- One storefront is placed for the current player and one additional storefront is distributed across separate city blocks for every known player record (up to the server's 500-player limit).
+
+### Open-world controls
+- `W`, `A`, `S`, `D` or arrow keys: walk / drive.
+- `E`: enter the nearest parked car or exit it.
+- Use the **Phone** button to open the existing management apps; choose **Return to city** on the phone home screen to close it.
+- Touch controls are shown on the city screen for mobile devices.
+
+### Notes
+- Three.js and its GLTF loader are loaded from a CDN; an internet connection is required.
+- The city model is served locally from `public/assets/low_poly_city_v2.glb`.
+- This is an expanded playable prototype, not yet a persistent MMO: online player records and positions still use the existing in-memory Socket.IO server, and player storefronts are visualized from known player records.
