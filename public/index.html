@@ -50,7 +50,7 @@ body.incity #a:empty{display:none}
 body.incity #world3d{display:none}
 body.incity #a:has(.ph){pointer-events:auto}
 </style></head><body><div id="city3d"></div><div id="a"></div><div id="toast"></div>
-<script src="/socket.io/socket.io.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script><script src="/rating.js"></script>
+<script src="/socket.io/socket.io.js"></script><script src="/vendor/three/three.min.js"></script><script src="/vendor/three-examples/loaders/GLTFLoader.js"></script><script src="/rating.js"></script>
 <script>
 const T={en:{
 t:'Phone Tycoon',sub:'2026 · From $1,000 to the top',newg:'New game',cont:'Continue',lang:'Language',
@@ -197,7 +197,7 @@ function cityCarModel(color=0xd43b36){
 function cityCleanup(){if(cityRAF)cancelAnimationFrame(cityRAF);cityRAF=0;if(cityResizeHandler){window.removeEventListener('resize',cityResizeHandler);cityResizeHandler=null}if(cityRenderer){cityRenderer.dispose();cityRenderer.domElement.remove()}cityRenderer=null;cityWorldReady=false;document.body.classList.remove('incity')}
 function startCity(){
  const host=document.getElementById('city3d');if(!host||scr!=='city')return;if(cityWorldReady)return;
- if(!window.THREE||!THREE.GLTFLoader){host.innerHTML='<div style="padding:40px;color:white">برای بارگذاری شهر، اتصال اینترنت لازم است.</div>';return}
+ if(!window.THREE||!THREE.GLTFLoader){host.innerHTML='<div style="margin:24px;padding:22px;border-radius:16px;background:#17243a;color:white;text-align:center"><b>کتابخانه سه‌بعدی بارگذاری نشده است</b><p style="font-size:13px;line-height:1.9">فایل‌های موتور سه‌بعدی از سرور بازی دریافت نشدند. اگر تازه Deploy کردی، چند دقیقه صبر کن و صفحه را با Ctrl+F5 تازه‌سازی کن. اگر ادامه داشت، مسیرهای /vendor/three/three.min.js و /vendor/three-examples/loaders/GLTFLoader.js را در سایت بررسی کن.</p></div>';console.error('Three.js/GLTFLoader unavailable',!!window.THREE,!!(window.THREE&&THREE.GLTFLoader));return}
  cityCleanup();host.innerHTML='';document.body.classList.add('incity');
  cityScene=new THREE.Scene();cityScene.background=new THREE.Color(0x9ab5c5);cityScene.fog=new THREE.Fog(0x9ab5c5,90,400);
  cityCamera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
@@ -211,7 +211,7 @@ function startCity(){
  // Dashed road markings
  const markmat=new THREE.MeshBasicMaterial({color:0xe9e3bd});for(let x=-200;x<=200;x+=40)for(let z=-210;z<210;z+=7){const m=new THREE.Mesh(new THREE.PlaneGeometry(.14,3.2),markmat);m.rotation.x=-Math.PI/2;m.position.set(x,.67,z);cityScene.add(m)}for(let z=-200;z<=200;z+=40)for(let x=-210;x<210;x+=7){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.14),markmat);m.rotation.x=-Math.PI/2;m.position.set(x,.671,z);cityScene.add(m)}
  // Load the uploaded GLB city as the central neighborhood.
- new THREE.GLTFLoader().load('/assets/low_poly_city_v2.glb',gltf=>{if(!cityScene)return;const model=gltf.scene;model.scale.set(8,1.2,8);model.position.set(0,.02,0);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide}}});cityScene.add(model)},undefined,err=>{console.error('City GLB load failed',err);toast('فایل شهر بارگذاری نشد؛ مسیر assets را بررسی کن')});
+ new THREE.GLTFLoader().load('/assets/low_poly_city_v2.glb',gltf=>{if(!cityScene)return;const model=gltf.scene;model.scale.set(8,1.2,8);model.position.set(0,.02,0);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide}}});cityScene.add(model);console.info('City GLB loaded successfully')},undefined,err=>{console.error('City GLB load failed',err);toast('فایل شهر از سرور دریافت نشد؛ آدرس /assets/low_poly_city_v2.glb را بررسی کن')});
  // Fill empty blocks with separated buildings and storefronts.
  const blocks=[];for(let x=-160;x<=160;x+=40)for(let z=-160;z<=160;z+=40){if(Math.abs(x)<24&&Math.abs(z)<24)continue;const seed=Math.abs((x*13+z*7))%11;if(seed<7){const ox=((Math.abs(x/40)+seed)%2?14:-14),oz=((Math.abs(z/40)+Math.floor(seed/2))%2?14:-14);blocks.push([x+ox,z+oz])}}
  blocks.forEach((p,i)=>{const w=7+(i%4)*1.8,d=7+((i+2)%3)*2,h=7+(i%6)*2.1;cityBuilding(p[0],p[1],w,d,h,[0x8a9aa5,0xb0a18d,0x788f9d,0x9b9a91,0x667f91][i%5])});
