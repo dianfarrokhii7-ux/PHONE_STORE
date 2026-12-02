@@ -1,6 +1,6 @@
 const ex=require('express'),app=ex(),h=require('http').createServer(app),io=require('socket.io')(h,{maxHttpBufferSize:4e5});
 app.use(ex.static(__dirname+'/public'));
-const U={},S={},B={},C={},N={},posts=[],stories=[],msgs=[];let nid=1,pid=1;
+const U={},S={},B={},C={},N={},posts=[],stories=[],msgs=[];let nid=1,pid=1,worldBoxes=[];
 const rnd=a=>a[Math.random()*a.length|0],ri=(a,b)=>a+(Math.random()*(b-a+1)|0);
 const COL=[0xc0392b,0x2980b9,0x27ae60,0xf1c40f,0x8e44ad,0xecf0f1,0x1c1c1c,0xe67e22];
 const gb=()=>{const r=Math.random();return r<.4?128:r<.7?256:r<.9?512:1024};
@@ -10,7 +10,7 @@ const IMG=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
 const cl=(s,n)=>String(s||'').slice(0,n);
 io.on('connection',s=>{let u;
  const g=f=>(...a)=>u&&f(...a);
- const leave=()=>{if(u.car){const c=C[u.car];if(c){if(c.d===u.id)c.d=null;if(c.p===u.id)c.p=null;c.v=0}u.car=u.seat=null}};
+ const leave=()=>{if(u.car){const c=C[u.car];if(c){if(c.d===u.id)c.d=null;if(c.p===u.id)c.p=null;c.v=0;c.input=null}u.car=u.seat=null}};
  s.on('join',d=>{const cid=cl(d&&d.cid,40);if(!cid)return;let nw=0;u=U[cid];
   if(!u){nw=1;let name=cl(d.name,14).replace(/[<>&"']/g,'')||'Player';while(Object.values(U).some(x=>x.name===name))name+=ri(0,9);
    const n='+1555'+ri(1000000,9999999),x=ri(-3,3)*60,z=ri(-3,3)*60;
@@ -20,10 +20,14 @@ io.on('connection',s=>{let u;
   s.emit('init',{me:u,cars:C,pl:list(),posts,stories,msgs:msgs.filter(m=>m.f===u.id||m.tc===u.id).map(pub),isNew:nw});
   io.emit('pl',list());io.emit('cars',C)});
  s.on('enter',g(id=>{const c=C[id];if(!c||u.car)return;if(!c.d){c.d=u.id;u.seat='d'}else if(!c.p){c.p=u.id;u.seat='p'}else return;u.car=id;io.emit('cars',C);io.emit('pl',list())}));
+ s.on('world',g(a=>{if(!Array.isArray(a))return;worldBoxes=a.slice(0,600).filter(b=>b&&[b.x,b.z,b.hw,b.hd].every(v=>Number.isFinite(+v))).map(b=>({x:+b.x,z:+b.z,hw:Math.max(0,Math.min(40,+b.hw)),hd:Math.max(0,Math.min(40,+b.hd))}))}));
  s.on('ph',g(v=>{u.ph=!!v;s.broadcast.emit('ph',{id:u.id,v:u.ph})}));
  s.on('exit',g(d=>{if(!u.car)return;const c=C[u.car];if(+d.x===d.x&&+d.z===d.z){u.x=d.x;u.z=d.z}leave();io.emit('cars',C);io.emit('pl',list())}));
  s.on('mv',g(d=>{if(u.car)return;Object.assign(u,{x:+d.x||0,z:+d.z||0,r:+d.r||0});s.broadcast.emit('mv',{id:u.id,x:u.x,z:u.z,r:u.r,a:+d.a||0})}));
- s.on('c1',g(d=>{const c=C[u.car];if(!c||c.d!==u.id)return;c.x=Math.max(-235,Math.min(235,+d.x||0));c.z=Math.max(-235,Math.min(235,+d.z||0));c.r=Number.isFinite(+d.r)?+d.r:0;c.v=Math.max(-9,Math.min(38,+d.v||0));c.st=Math.max(-.7,Math.min(.7,+d.st||0));s.broadcast.emit('c1',{id:c.id,x:c.x,z:c.z,r:c.r,v:c.v,st:c.st})}));
+ s.on('c1',g(d=>{const c=C[u.car];if(!c||c.d!==u.id)return;
+  c.input={f:!!d.f,b:!!d.b,steer:Math.max(-1,Math.min(1,+d.steer||0)),brake:!!d.brake};
+ }));
+
  const mk=(arr,max)=>g(d=>{let img=d.img;if(!(typeof img==='string'&&img.length<250000&&IMG.test(img)))img=null;
   arr.unshift({id:pid++,by:u.name,text:cl(d.text,200),bg:(+d.bg|0)%6,img,likes:[],cm:[],t:Date.now()});arr.length=Math.min(arr.length,max);io.emit(arr===posts?'posts':'stories',arr)});
  s.on('post',mk(posts,40));s.on('story',mk(stories,30));
@@ -37,4 +41,37 @@ io.on('connection',s=>{let u;
   [u.id,r.id].forEach(i=>S[i]&&S[i].emit('msg',pub(m)));cb(true)});
  s.on('disconnect',()=>{if(!u||S[u.id]!==s)return;u.on=0;u.ph=false;leave();delete S[u.id];io.emit('cars',C);io.emit('pl',list())});
 });
+
+// Server-authoritative vehicle simulation: clients send controls, never absolute positions.
+setInterval(()=>{
+ for(const c of Object.values(C)){
+  if(!c.d)continue;
+  const dt=.05,inp=c.input||{};
+  let v=Number.isFinite(c.v)?c.v:0;
+  if(inp.f)v+=(v<0?30:15)*dt;else if(inp.b)v-=(v>0?30:11)*dt;
+  else v-=Math.sign(v)*Math.min(Math.abs(v),5*dt);
+  if(inp.brake)v-=Math.sign(v)*Math.min(Math.abs(v),32*dt);
+  v=Math.max(-9,Math.min(24,v));
+  const target=(inp.steer||0)*(.55-Math.min(Math.abs(v),24)/24*.3);
+  c.st=(c.st||0)+(target-(c.st||0))*.35;
+  c.r+=(v*Math.tan(c.st)/2.8)*dt;
+  const nx=c.x+Math.sin(c.r)*v*dt,nz=c.z+Math.cos(c.r)*v*dt;
+  const blocked=(x,z)=>Math.abs(x)>235||Math.abs(z)>235||worldBoxes.some(b=>Math.abs(x-b.x)<b.hw+1.15&&Math.abs(z-b.z)<b.hd+1.15);
+  if(!blocked(nx,nz)){c.x=nx;c.z=nz}
+  else if(!blocked(nx,c.z))c.x=nx;
+  else if(!blocked(c.x,nz))c.z=nz;
+  else v=0;
+  c.v=v;
+  io.emit('c1',{id:c.id,x:c.x,z:c.z,r:c.r,v:c.v,st:c.st});
+ }
+},50);
+// Ambient NPC social activity: NPC accounts periodically publish posts and stories.
+const npcNames=['Mia','Alex','Noah','Luna','Oliver','Sofia','Leo','Emma','Kai','Zoe'];
+const npcPosts=['امروز شهر خیلی قشنگه 🌆','یه دور با ماشین توی شهر زدم 🚗','غروب کنار میدان عالیه! 🌇','کافه جدید رو امتحان کردین؟ ☕','شب‌های شهر یه حس دیگه دارن ✨','امروز کلی جای جدید پیدا کردم 🗺️'];
+setInterval(()=>{
+ const by=rnd(npcNames),text=rnd(npcPosts),t=Date.now();
+ posts.unshift({id:pid++,by,text,bg:ri(0,5),img:null,likes:[],cm:[],t,npc:true});posts.length=Math.min(posts.length,40);
+ io.emit('posts',posts);
+ if(Math.random()<.65){stories.unshift({id:pid++,by,text:rnd(['سلام از شهر! 👋','لحظه قشنگ امروز ✨','دارم شهر رو می‌گردم 🏙️']),bg:ri(0,5),img:null,likes:[],cm:[],t,npc:true});stories.length=Math.min(stories.length,30);io.emit('stories',stories)}
+},30000);
 h.listen(process.env.PORT||3000,()=>console.log('http://localhost:'+(process.env.PORT||3000)));
