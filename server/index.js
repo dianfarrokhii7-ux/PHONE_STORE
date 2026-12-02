@@ -5,7 +5,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const __dirname=path.dirname(fileURLToPath(import.meta.url));const root=path.resolve(__dirname,'..');
-const app=express();app.use(express.static(path.join(root,'dist')));app.use('/assets',express.static(path.join(root,'public/assets')));app.get('/health',(req,res)=>res.json({ok:true,game:'OPEN WORLD LIFE'}));
+const app=express();
+const distDir=path.join(root,'dist');
+app.use(express.static(distDir));
+app.use('/assets',express.static(path.join(root,'public/assets')));
+app.get('/health',(req,res)=>res.json({ok:true,game:'OPEN WORLD LIFE'}));
+// Vite builds a single-page app: send index.html for browser navigation routes.
+app.get('*',(req,res,next)=>{
+  const indexFile=path.join(distDir,'index.html');
+  if (fs.existsSync(indexFile)) return res.sendFile(indexFile);
+  return res.status(503).type('text').send('Game build not found. Check Render Root Directory and Build Command.');
+});
 const http=createServer(app);const io=new Server(http,{cors:{origin:true,credentials:true}});
 const dataDir=path.join(root,'data');fs.mkdirSync(dataDir,{recursive:true});const dbFile=path.join(dataDir,'world.json');let db={profiles:{},posts:[],contacts:{},cars:[]};try{db={...db,...JSON.parse(fs.readFileSync(dbFile,'utf8'))}}catch{}
 function save(){fs.writeFileSync(dbFile,JSON.stringify(db,null,2))}const online=new Map();const colors=[0xe74c3c,0x2980b9,0x16a085,0x8e44ad,0xf39c12];const carKinds=['zamyad','sports','sedan','van'];
