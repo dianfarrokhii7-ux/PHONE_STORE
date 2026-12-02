@@ -136,29 +136,54 @@ function build(){
    const gm=new THREE.BoxGeometry(w,hh,d),uv=gm.attributes.uv;for(let f=0;f<6;f++)for(let v=0;v<4;v++){const n=f*4+v,a=f<2?d:w,b=f<4&&f>1?d:hh;uv.setXY(n,uv.getX(n)*a/20,uv.getY(n)*(f<2||f>3?hh:d)/16)}
    const m=new THREE.Mesh(gm,M(new THREE.Color().setHSL(.08+rr()*.1,.15,.75+rr()*.2),{map:wt}));m.position.set(bx,hh/2,bz);m.castShadow=m.receiveShadow=true;sc.add(m);boxes.push({x:bx,z:bz,hw:w/2,hd:d/2})}
   for(let t=0;t<(reserved?0:park?(T?9:22):(T?3:6));t++)tp.push([cx+(rr()-.5)*(park?44:46),cz+(rr()-.5)*(park?44:46),.8+rr()*.7])}
- // A dedicated, collision-reserved commercial block and walkable indoor shopping arcade.
+ // Four independent, walk-in storefronts on the reserved commercial plaza.
+ // No perimeter fence or shared mall shell: each shop has its own walls, roof and doorway.
  const wallMat=M(0xe4e8ef),floorMat=M(0xb9c2ce),glassMat=M(0x75b9d8,{transparent:true,opacity:.48}),signMat=M(0x183a62);
- const shopBox=(x,z,hw,hd)=>boxes.push({x,z,hw,hd});
- // Exterior mall: open entrance facing the avenue at z=126.
- sc.add(add(BX,floorMat,150,.12,150,42,.24,42));
- sc.add(add(BX,wallMat,129,5,150,1,10,42));shopBox(129,150,.6,21);
- sc.add(add(BX,wallMat,171,5,150,1,10,42));shopBox(171,150,.6,21);
- sc.add(add(BX,wallMat,150,5,171,42,10,1));shopBox(150,171,21,.6);
- sc.add(add(BX,wallMat,137,5,129,16,10,1));shopBox(137,129,8,.6);
- sc.add(add(BX,wallMat,163,5,129,16,10,1));shopBox(163,129,8,.6);
- sc.add(add(BX,wallMat,150,10.2,150,42,1,42)); // roof slab
- const mallSign=label('مرکز خرید شهر');mallSign.position.set(150,12,126);mallSign.scale.set(8,2,1);sc.add(mallSign);
- // Interior destination is a separate reserved block, with open storefronts and counters.
- sc.add(add(BX,floorMat,-150,.12,150,42,.24,42));
- [[-171,150,1,42],[-129,150,1,42],[-150,171,42,1],[-150,129,42,1]].forEach(([x,z,w,d])=>{sc.add(add(BX,wallMat,x,5,z,w,10,d));shopBox(x,z,w/2,d/2)});
- const shop=(name,x,z,color)=>{const back=add(BX,wallMat,x,3.8,z-7,18,7,1);sc.add(back);shopBox(x,z-7,9,.6);
-  sc.add(add(BX,signMat,x,7.8,z-6.2,15,1.3,.35));
-  const tag=label(name);tag.position.set(x,8.1,z-6);tag.scale.set(5,1.1,1);sc.add(tag);
-  sc.add(add(BX,M(color),x,1.2,z-2,7,.6,1.2));
- };
- shop('فروشگاه موبایل',-160,140,0x3c82c4);shop('کافه',-140,140,0x9b6845);
- shop('رستوران',-160,160,0xc45c36);shop('پاساژ لباس',-140,160,0x9b6ac8);
- const plaza=label('ورودی مرکز خرید');plaza.position.set(150,3,124);plaza.scale.set(5,1,1);sc.add(plaza);
+ sc.add(add(BX,M(0x6f9d60),150,.08,150,48,.16,48));
+ const shopDefs=[
+  {k:'phone',name:'فروشگاه موبایل',x:138,z:138,color:0x3c82c4,side:'north'},
+  {k:'cafe',name:'کافه شهر',x:162,z:138,color:0x9b6845,side:'east'},
+  {k:'restaurant',name:'رستوران شهر',x:138,z:162,color:0xc45c36,side:'west'},
+  {k:'clothes',name:'پاساژ لباس',x:162,z:162,color:0x9b6ac8,side:'south'}
+ ];
+ const solid=(x,z,hw,hd)=>boxes.push({x,z,hw,hd});
+ function standaloneShop(d){
+  const {x,z,name,color}=d,half=8.5,H=7.5,th=.65,door=5.2;
+  // shop floor
+  sc.add(add(BX,M(0xd8dce2),x,.18,z,17,.36,17));
+  // back and side walls
+  sc.add(add(BX,wallMat,x,H/2,z-half,17,H,th));solid(x,z-half,8.5,.65);
+  sc.add(add(BX,wallMat,x-half,H/2,z,th,H,17));solid(x-half,z,.65,8.5);
+  sc.add(add(BX,wallMat,x+half,H/2,z,th,H,17));solid(x+half,z,.65,8.5);
+  // Each shop faces outward from the plaza; the center of its entry wall is open.
+  const seg=(17-door)/2,side=d.side;
+  if(side==='south'||side==='north'){
+   const fz=z+(side==='south'?half:-half);
+   sc.add(add(BX,wallMat,x-(door/2+seg/2),H/2,fz,seg,H,th));solid(x-(door/2+seg/2),fz,seg/2,.65);
+   sc.add(add(BX,wallMat,x+(door/2+seg/2),H/2,fz,seg,H,th));solid(x+(door/2+seg/2),fz,seg/2,.65);
+  } else {
+   const fx=x+(side==='east'?half:-half);
+   sc.add(add(BX,wallMat,fx,H/2,z-(door/2+seg/2),th,H,seg));solid(fx,z-(door/2+seg/2),.65,seg/2);
+   sc.add(add(BX,wallMat,fx,H/2,z+(door/2+seg/2),th,H,seg));solid(fx,z+(door/2+seg/2),.65,seg/2);
+  }
+  // Roof is visually separate and does not block the doorway.
+  sc.add(add(BX,M(0x9ba8b6),x,H+.12,z,18,.24,18));
+  const face=side==='south'?z+9.15:side==='north'?z-9.15:z;
+  const sx=side==='east'?x+9.15:side==='west'?x-9.15:x;
+  sc.add(add(BX,signMat,sx,6.2,face,side==='east'||side==='west'?.35:13,1.15,side==='east'||side==='west'?13:.35));
+  const tag=label(name);tag.position.set(sx,6.35,face);tag.scale.set(4.6,.95,1);if(side==='east'||side==='west')tag.rotation.y=Math.PI/2;sc.add(tag);
+  // Interior counter and product displays; kept clear of the entrance aisle.
+  sc.add(add(BX,M(color),x,1.05,z-3.1,8,.7,1.6));
+  if(d.k==='phone'){
+   for(let i=0;i<5;i++)sc.add(add(BX,M([0x111827,0x3b82f6,0x9ca3af,0x111111,0x22c55e][i]),x-4+i*2,1.65,z-3.1,.65,.8,.12));
+  } else if(d.k==='restaurant'||d.k==='cafe'){
+   for(let i=0;i<2;i++){sc.add(add(BX,M(0x795548),x-4+i*8,.9,z+1,2.4,.5,2.4));sc.add(add(BX,M(0x795548),x-4+i*8,1.5,z+1,.18,.8,.18));}
+  } else {
+   for(let i=0;i<3;i++)sc.add(add(BX,M([0xe85d75,0x3867a8,0xf0c75e][i]),x-5+i*5,2,z-5,1.8,2.8,.25));
+  }
+ }
+ shopDefs.forEach(standaloneShop);
+ const plaza=label('میدان فروشگاه‌ها');plaza.position.set(150,2.4,124);plaza.scale.set(5,1,1);sc.add(plaza);
  const tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.3,3,6),M(0x6b4a2b),tp.length),lf=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.8,1),M(0x2f7d32),tp.length),o=new THREE.Object3D();
  tp.forEach((p,i)=>{o.position.set(p[0],1.5*p[2],p[1]);o.scale.setScalar(p[2]);o.updateMatrix();tr.setMatrixAt(i,o.matrix);o.position.y=4.2*p[2];o.updateMatrix();lf.setMatrixAt(i,o.matrix)});
  tr.castShadow=lf.castShadow=true;sc.add(tr,lf);npcs()}
@@ -205,23 +230,23 @@ function carsU(){for(const id in cars){if(!cm[id]){cm[id]=carMesh(cars[id].color
 const rr2=()=>{if($('#ph').classList.contains('on'))render()};
 // ---------- city businesses, jobs and mini-map ----------
 let missionActive=false,missionKind='delivery';
-const businessPoints=[{name:'مرکز خرید',x:150,z:126},{name:'فروشگاه موبایل',x:-160,z:140},{name:'کافه',x:-140,z:140},{name:'رستوران',x:-160,z:160},{name:'پاساژ لباس',x:-140,z:160}];
+const businessPoints=[{name:'فروشگاه موبایل',x:138,z:138},{name:'کافه',x:162,z:138},{name:'رستوران',x:138,z:162},{name:'پاساژ لباس',x:162,z:162}];
 function startMission(kind='delivery'){missionKind=kind;missionActive=true;const m={delivery:['بسته را به کافه برسان',35],barista:['سفارش مشتری را به کافه برسان',25],shop:['به فروشگاه لباس برو و شیفت را تمام کن',30]}[kind];toast('🎯 '+m[0]);$('#jobbox').innerHTML='🎯 '+m[0]+'<br>پاداش: $'+m[1];}
 function interact(){
  const x=lp.x,z=lp.z;
- if(Math.hypot(x-150,z-126)<9){lp.x=-150;lp.z=134;sk.emit('mv',{x:lp.x,z:lp.z,r:lp.r,a:0});toast('به مرکز خرید خوش آمدی');return}
- if(Math.hypot(x+150,z-126)<8){lp.x=150;lp.z=120;sk.emit('mv',{x:lp.x,z:lp.z,r:lp.r,a:0});toast('از مرکز خرید خارج شدی');return}
- if(missionActive&&((missionKind==='shop'&&Math.hypot(x+140,z-160)<8)||(missionKind!=='shop'&&Math.hypot(x+140,z-140)<8))){sk.emit('jobComplete',{kind:missionKind});missionActive=false;$('#jobbox').innerHTML='🎯 کار تمام شد! پول به حسابت اضافه می‌شود.';return}
- if(Math.hypot(x+160,z-140)<8){openBusiness('phone');return}
- if(Math.hypot(x+140,z-140)<8){openBusiness('cafe');return}
- if(Math.hypot(x+160,z-160)<8){openBusiness('restaurant');return}
- if(Math.hypot(x+140,z-160)<8){openBusiness('clothes');return}
-
+ // Shop doors face the plaza; walk through the opening and press E inside.
+ const near=(a,b,r=11)=>Math.hypot(x-a,z-b)<r;
+ if(missionActive&&((missionKind==='shop'&&near(162,162,9))||((missionKind==='delivery'||missionKind==='barista')&&near(162,138,9)))){sk.emit('jobComplete',{kind:missionKind});missionActive=false;$('#jobbox').innerHTML='🎯 کار تمام شد! پول به حسابت اضافه می‌شود.';return}
+ if(near(138,138,10)){openBusiness('phone');return}
+ if(near(162,138,10)){openBusiness('cafe');return}
+ if(near(138,162,10)){openBusiness('restaurant');return}
+ if(near(162,162,10)){openBusiness('clothes');return}
+ toast('برای ورود از درِ باز هر فروشگاه عبور کن و نزدیک پیشخوان E بزن');
 }
 function openBusiness(k){
  const names={phone:'فروشگاه گوشی',cafe:'کافه شهر',restaurant:'رستوران شهر',clothes:'پاساژ لباس'};
  let body=`<h3>${names[k]}</h3><p>💵 موجودی: $${me.money||100}</p>`;
- if(k==='phone'){const models=[['iPhone 17 Pro',650],['iPhone 17 Pro Max',750],['iPhone 16',480],['Samsung Galaxy S26',620],['Google Pixel 10',540]];body+='<p>مدل گوشی مورد علاقه‌ات را بخر:</p>'+models.map(([n,p])=>`<p>${n} — $${p} <button onclick="buyPhone('${n}')">خرید</button></p>`).join('')}
+ if(k==='phone'){const models=[['iPhone 17 Pro Max',750],['iPhone 17 Pro',700],['iPhone 17',620],['iPhone 16 Pro Max',650],['iPhone 16 Pro',600],['iPhone 16',480],['iPhone 15',390],['iPhone SE',260],['Samsung Galaxy S26 Ultra',820],['Samsung Galaxy S26+',720],['Samsung Galaxy S26',620],['Samsung Galaxy Z Fold 7',900],['Samsung Galaxy Z Flip 7',760],['Samsung Galaxy A56',330],['Google Pixel 10 Pro XL',780],['Google Pixel 10 Pro',700],['Google Pixel 10',540],['Xiaomi 15 Ultra',740],['Xiaomi 15',560],['OnePlus 13',590],['Nothing Phone 3',520]];body+='<p>مدل گوشی مورد علاقه‌ات را بخر:</p>'+models.map(([n,p])=>`<p>${n} — $${p} <button onclick="buyPhone('${n}')">خرید</button></p>`).join('')}
  else if(k==='cafe')body+='<p>☕ قهوه $5 · 🥐 کروسان $7</p><button onclick="buyFood(5)">خرید قهوه $5</button><button onclick="buyFood(7)">خرید کروسان $7</button>';
  else if(k==='restaurant')body+='<p>🍔 برگر $12 · 🍕 پیتزا $15</p><button onclick="buyFood(12)">خرید برگر $12</button><button onclick="buyFood(15)">خرید پیتزا $15</button>';
  else body+='<p>👕 تی‌شرت $20 · 👟 کفش $35</p><button onclick="buyFood(20)">خرید تی‌شرت $20</button><button onclick="buyFood(35)">خرید کفش $35</button>';
@@ -329,13 +354,17 @@ function camApp(){return `<div class=cc>${cs.rec?`<div class=rt>● ${cs.sec}s</
 function galApp(){const L=gal.items.slice().reverse();
  if(gal.sel!=null){const it=gal.items.find(x=>x.id===gal.sel);if(it)return `<div class=ch><span onclick="gal.sel=null;render()">‹</span> ${new Date(it.ts).toLocaleString()}</div><div class=bd style="background:#000;display:flex;align-items:center;justify-content:center;padding:0">${it.t==='p'?`<img src="${it.url}" style="width:100%">`:`<video src="${it.url}" controls playsinline autoplay loop style="width:100%"></video>`}</div><div class=in style="justify-content:space-around"><a class=btn style="text-decoration:none" href="${it.url}" download="city-${it.id}.${it.t==='p'?'jpg':(it.b.type.includes('mp4')?'mp4':'webm')}">⬇ Save</a><button class=btn style="background:#e11" onclick="gdel(${it.id})">🗑 Delete</button></div>`}
  return `<div class=ch>Photos <small style="color:#888">${L.length} items</small></div><div class=bd style="padding:2px"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">${L.map(it=>`<div onclick="gal.sel=${it.id};render()" style="aspect-ratio:1;background:#000;position:relative;overflow:hidden">${it.t==='p'?`<img src="${it.url}" style="width:100%;height:100%;object-fit:cover">`:`<video src="${it.url}#t=0.1" muted preload=metadata style="width:100%;height:100%;object-fit:cover"></video><span style="position:absolute;right:3px;bottom:2px;font-size:11px">🎬</span>`}</div>`).join('')||'<p class=mu style="grid-column:1/4;padding:30px">هنوز عکسی نگرفتی. از اپ Camera استفاده کن 📸</p>'}</div></div>`}
-const A={cam:{n:'Camera',c:'#d1d1d6',i:'📸'},gal:{n:'Photos',c:'linear-gradient(135deg,#ff9a9e,#fad0c4,#a1c4fd)',i:'🖼️'},set:{n:'Settings',c:'#8e8e93',i:'⚙️'},st:{n:'App Store',c:'#0a84ff',i:'🅰️'},se:{n:'Seek',c:'#fff',i:'🔎'},maps:{n:'Maps',c:'#34c759',i:'🗺️',mb:32},music:{n:'Music',c:'#fa2d48',i:'🎵',mb:48},notes:{n:'Notes',c:'#ffd60a',i:'📝',mb:12},weather:{n:'Weather',c:'#5ac8fa',i:'🌤️',mb:18},calc:{n:'Calculator',c:'#333',i:'🧮',mb:9},torch:{n:'Flashlight',c:'#f5f5f7',i:'🔦',mb:4},ig:{n:'Instagram',c:'linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)',i:'📷',mb:20},im:{n:'iMessage',c:'#34c759',i:'💬',mb:10}};
+const A={
+ cam:{n:'Camera',c:'#d1d1d6',i:'📸'},gal:{n:'Photos',c:'linear-gradient(135deg,#ff9a9e,#fad0c4,#a1c4fd)',i:'🖼️'},set:{n:'Settings',c:'#8e8e93',i:'⚙️'},st:{n:'App Store',c:'#0a84ff',i:'🅰️'},se:{n:'Seek',c:'#fff',i:'🔎'},
+ maps:{n:'Maps',c:'#34c759',i:'🗺️',mb:32},music:{n:'Music',c:'#fa2d48',i:'🎵',mb:48},notes:{n:'Notes',c:'#ffd60a',i:'📝',mb:12},weather:{n:'Weather',c:'#5ac8fa',i:'🌤️',mb:18},calc:{n:'Calculator',c:'#333',i:'🧮',mb:9},torch:{n:'Flashlight',c:'#f5f5f7',i:'🔦',mb:4},ig:{n:'Instagram',c:'linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)',i:'📷',mb:20},im:{n:'iMessage',c:'#34c759',i:'💬',mb:10},
+ mail:{n:'Mail',c:'#1687f8',i:'✉️',mb:16},calendar:{n:'Calendar',c:'#fff',i:'📅',mb:14},clock:{n:'Clock',c:'#222',i:'⏰',mb:8},health:{n:'Health',c:'#fff',i:'❤️',mb:22},wallet:{n:'Wallet',c:'#222',i:'👛',mb:18},bank:{n:'City Bank',c:'#1656a5',i:'🏦',mb:24},taxi:{n:'City Taxi',c:'#f5c400',i:'🚕',mb:28},food:{n:'Food Delivery',c:'#ff7043',i:'🍔',mb:26},market:{n:'Market',c:'#43a047',i:'🛒',mb:20},shop:{n:'City Shop',c:'#7e57c2',i:'🛍️',mb:25},fashion:{n:'Fashion',c:'#e91e63',i:'👕',mb:22},camera:{n:'Street Cam',c:'#455a64',i:'🎥',mb:30},gallery:{n:'City Gallery',c:'#8e24aa',i:'🌄',mb:32},radio:{n:'Radio',c:'#ef5350',i:'📻',mb:18},podcast:{n:'Podcasts',c:'#7e57c2',i:'🎙️',mb:21},translate:{n:'Translate',c:'#4285f4',i:'🌐',mb:12},language:{n:'Dictionary',c:'#00897b',i:'📖',mb:15},drive:{n:'Cloud Drive',c:'#4285f4',i:'☁️',mb:25},files:{n:'Files',c:'#fbc02d',i:'📁',mb:12},reminders:{n:'Reminders',c:'#fff',i:'✅',mb:10},calculator2:{n:'Tip Calculator',c:'#607d8b',i:'🧾',mb:8},games:{n:'Mini Games',c:'#8bc34a',i:'🎮',mb:45},sport:{n:'Sports',c:'#2e7d32',i:'⚽',mb:30},news:{n:'City News',c:'#37474f',i:'📰',mb:24},jobs:{n:'Job Center',c:'#1565c0',i:'💼',mb:20},realestate:{n:'Real Estate',c:'#795548',i:'🏠',mb:28},travel:{n:'Travel',c:'#00acc1',i:'✈️',mb:22},parking:{n:'Parking',c:'#546e7a',i:'🅿️',mb:12},support:{n:'Support',c:'#039be5',i:'🛟',mb:10}
+};
 const BG=['linear-gradient(135deg,#f9ce34,#ee2a7b)','linear-gradient(135deg,#00c6ff,#0072ff)','linear-gradient(135deg,#11998e,#38ef7d)','linear-gradient(135deg,#8e2de2,#4a00e0)','linear-gradient(135deg,#ff512f,#dd2476)','linear-gradient(135deg,#232526,#414345)'];
 let locked=true,pinEntry='',pinCode='',noteText=localStorage['note'+cid]||'',calcText='',radioCtx=null,radioOsc=null;let scr='home',ig={t:'f',s:null,c:null,bg:0,txt:'',img:null},im={c:null,add:0},busy={},sq='';
 const fmt=n=>String(n).replace(/(\+1)(\d{3})(\d{3})(\d{4})/,'$1 ($2) $3-$4');
 const go=k=>{if(k!=='cam'){selfie=false;if(cs.rec)stopRec()}scr=k;ig.s=null;ig.c=null;im.c=null;im.add=0;gal.sel=null;render()};
 function render(){if(!me)return;const a=document.activeElement,id=a&&a.id,v=a&&a.value,s=$('#scr');s.className=locked?'lock':scr==='home'?'':scr==='cam'?'cm':'l';{const ph=$('#ph'),cmm=!locked&&scr==='cam'&&ph.classList.contains('on');ph.classList.toggle('cam',cmm);document.body.classList.toggle('camm',cmm)}
- const b=locked?lockScreen():{home,set:settings,st:store,se:search,ig:igApp,im:imApp,cam:camApp,gal:galApp,maps:mapsApp,music:musicApp,notes:notesApp,weather:weatherApp,calc:calcApp,torch:torchApp}[scr]();
+ const b=locked?lockScreen():{home,set:settings,st:store,se:search,ig:igApp,im:imApp,cam:camApp,gal:galApp,maps:mapsApp,music:musicApp,notes:notesApp,weather:weatherApp,calc:calcApp,torch:torchApp}[scr]||(()=>miniApp(scr))();
  s.innerHTML=locked?b:scr==='cam'?b:`<div class=di></div><div class=sb><span id='phoneClock'>${gameTimeString()}</span><span>5G 🔋 <b onclick="tph()" style="cursor:pointer;margin-left:6px">✕</b></span></div>${b}<div class=hm onclick="go('home')"><i></i></div>`;
  if(id){const e=document.getElementById(id);if(e&&'value'in e&&e.type!=='file'){e.value=v;e.focus()}}const c=$('#cb');if(c)c.scrollTop=1e9}
 function lockScreen(){return `<div class="lockscreen"><div class="locktop"><span>●●● 5G</span><span>🔋 <b onclick="tph()" style="cursor:pointer;margin-left:8px">✕</b></span></div><div class="lockdate">شهر آزاد · ${gameMinutes()<360||gameMinutes()>=1080?'شب':'روز'}</div><div class="locktime" id="lockClock">${gameTimeString()}</div><div class="lockhint">برای باز کردن قفل، رمز گوشی را وارد کن</div><input id="pinInput" type="password" inputmode="text" autocomplete="off" placeholder="رمز گوشی" value="${esc(pinEntry)}" oninput="pinEntry=this.value" onkeydown="if(event.key==='Enter')unlockPhone()"><button class="btn" onclick="unlockPhone()">باز کردن قفل</button><div class="lockfoot">🔒  ${esc(me.name)}</div></div>`}
@@ -343,8 +372,8 @@ function unlockPhone(){const e=$('#pinInput');if(e)pinEntry=e.value;if(pinEntry=
 function setPh(v){$('#ph').classList.toggle('on',v);if(v){locked=true;pinEntry='';render()}else{if(cs.rec)stopRec();$('#ph').classList.remove('cam');document.body.classList.remove('camm')}if(me&&pl[me.id])pl[me.id].ph=v;sk&&sk.emit('ph',v)}
 const tph=()=>setPh(!$('#ph').classList.contains('on'));
 function home(){return `<div class=gr>${['set','st','se','cam','gal',...me.apps].map(k=>`<div onclick="go('${k}')"><div class=ic style="background:${A[k].c}">${A[k].i}</div>${A[k].n}</div>`).join('')}</div>`}
-function settings(){const used=15.8+me.apps.reduce((s,k)=>s+A[k].mb,0)/1024+gal.items.reduce((q,x)=>q+x.b.size,0)/1e9;return `<div class=bd><h2>Settings</h2><div class=card>Name<b>${esc(me.name)}</b></div><div class=card style='display:block'>Phone Passcode<input class=t id=newPin type=password placeholder='رمز جدید را وارد کن' style='width:100%;margin-top:8px'><button class=btn onclick='changePin()' style='margin-top:8px'>ذخیره رمز جدید</button><small style='display:block;color:#777;margin-top:6px'>رمز اولیه گوشی نام کاربری توست: ${esc(me.name)}</small></div><div class=card>Model Name<b>${me.model}</b></div><div class=card>Capacity<b>${me.gb>=1024?'1 TB':me.gb+' GB'}</b></div><div class=card>iOS Version<b>26.1</b></div><div class=card style="display:block">Storage — ${used.toFixed(2)} GB of ${me.gb>=1024?'1 TB':me.gb+' GB'}<div class=bar><i style="width:${used/me.gb*100}%"></i></div></div><h3>Apps</h3>${me.apps.map(k=>`<div class=card>${A[k].i} ${A[k].n}<span>${A[k].mb} MB</span></div>`).join('')||'<p class=mu>—</p>'}</div>`}
-function store(){return `<div class=bd><h2>App Store</h2>${['maps','music','notes','weather','calc','torch','ig','im'].map(k=>`<div class=card><span style="display:flex;gap:10px;align-items:center"><span class=ic style="background:${A[k].c};margin:0;width:44px;height:44px">${A[k].i}</span><span><b>${A[k].n}</b><br><small>${A[k].mb} MB</small></span></span>${me.apps.includes(k)?`<button class=btn onclick="go('${k}')">OPEN</button>`:busy[k]?'<small>Downloading…</small>':`<button class=btn onclick="getApp('${k}')">GET</button>`}</div>`).join('')}</div>`}
+function settings(){const used=15.8+me.apps.reduce((s,k)=>s+A[k].mb,0)/1024+gal.items.reduce((q,x)=>q+x.b.size,0)/1e9;return `<div class=bd><h2>Settings</h2><div class=card>Name<b>${esc(me.name)}</b></div><div class=card style='display:block'>Phone Passcode<input class=t id=newPin type=password placeholder='رمز جدید را وارد کن' style='width:100%;margin-top:8px'><button class=btn onclick='changePin()' style='margin-top:8px'>ذخیره رمز جدید</button><small style='display:block;color:#777;margin-top:6px'>رمز اولیه گوشی نام کاربری توست: ${esc(me.name)}</small></div><div class=card>Model Name<b>${me.model}</b></div><div class=card>Capacity<b>${me.gb>=1024?'1 TB':me.gb+' GB'}</b></div><div class=card>iOS Version<b>26.1</b></div><div class=card style="display:block">Storage — ${used.toFixed(2)} GB of ${me.gb>=1024?'1 TB':me.gb+' GB'}<div class=bar><i style="width:${used/me.gb*100}%"></i></div></div><h3>Apps</h3>${me.apps.map(k=>`<div class=card>${A[k]?.i||'📱'} ${A[k]?.n||k}<span>${A[k]?.mb||0} MB</span></div>`).join('')||'<p class=mu>—</p>'}</div>`}
+function store(){return `<div class=bd><h2>App Store</h2>${Object.keys(A).filter(k=>!['cam','gal','set','st','se'].includes(k)).map(k=>`<div class=card><span style="display:flex;gap:10px;align-items:center"><span class=ic style="background:${A[k].c};margin:0;width:44px;height:44px">${A[k].i}</span><span><b>${A[k].n}</b><br><small>${A[k].mb} MB</small></span></span>${me.apps.includes(k)?`<button class=btn onclick="go('${k}')">OPEN</button>`:busy[k]?'<small>Downloading…</small>':`<button class=btn onclick="getApp('${k}')">GET</button>`}</div>`).join('')}</div>`}
 function getApp(k){busy[k]=1;render();setTimeout(()=>{if(!me.apps.includes(k)){me.apps.push(k);sk.emit('app',k)}delete busy[k];render()},1800)}
 function changePin(){const v=$('#newPin').value.trim();if(!v)return toast('رمز جدید را وارد کن');if(v.length>24)return toast('رمز حداکثر ۲۴ کاراکتر باشد');pinCode=v;localStorage['phonePin'+cid]=v;toast('رمز گوشی تغییر کرد');$('#newPin').value=''}
 function mapsApp(){const nearby=Object.values(pl).filter(p=>p.on&&p.id!==me.id).slice(0,8);return `<div class=bd><h2>🗺️ Maps</h2><div class=card style='display:block'>موقعیت فعلی تو<br><b>X: ${lp.x.toFixed(1)} · Z: ${lp.z.toFixed(1)}</b></div><p class=mu>نقشه شهر آزاد · خیابان‌ها در شبکه ۶۰ متری</p><h3>بازیکن‌های آنلاین</h3>${nearby.map(p=>`<div class=card>${esc(p.name)} <small>${p.x.toFixed(0)}, ${p.z.toFixed(0)}</small></div>`).join('')||'<p class=mu>بازیکن دیگری آنلاین نیست</p>'}</div>`}
@@ -355,6 +384,7 @@ function weatherApp(){const night=gameMinutes()<360||gameMinutes()>=1080;return 
 function calcApp(){return `<div class=bd><h2>🧮 Calculator</h2><input class=t id=calcDisplay readonly value="${esc(calcText)}" style='width:100%;text-align:right;font-size:24px!important;margin:12px 0'><div style='display:grid;grid-template-columns:repeat(4,1fr);gap:7px'>${['7','8','9','÷','4','5','6','×','1','2','3','−','0','.','=','+','C'].map(k=>`<button class=btn style='padding:14px 4px;font-size:18px' onclick="calcPress('${k}')">${k}</button>`).join('')}</div></div>`}
 function calcPress(k){if(k==='C')calcText='';else if(k==='='){try{const e=calcText.replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-');if(!/^[0-9+*/(). -]+$/.test(e))throw 0;calcText=String(Function('return ('+e+')')())}catch(e){calcText='خطا'}}else calcText+=k;render()}
 function torchApp(){return `<div class=bd style='text-align:center;padding-top:55px'><div style='font-size:80px'>🔦</div><h2>Flashlight</h2><p class=mu>چراغ‌قوه گوشی</p><button class=btn style='font-size:18px;padding:14px 28px;background:${flashlightOn?'#ff9f0a':'#0a84ff'}' onclick='flashlightOn=!flashlightOn;render()'>${flashlightOn?'خاموش کردن':'روشن کردن'}</button></div>`}
+function miniApp(k){const a=A[k]||{n:k,i:'📱'};const content={mail:'ایمیل‌های شهر و پیام‌های اداری',calendar:'تقویم رویدادها و قرارهای شهر',clock:'ساعت و زنگ هشدار',health:'قدم‌ها و وضعیت سلامتی شخصیت',wallet:'کارت‌های بانکی و موجودی کیف پول',bank:'حساب بانکی شهر و تراکنش‌ها',taxi:'درخواست تاکسی در شهر',food:'سفارش غذا از رستوران‌های شهر',market:'خرید روزانه و کالاهای ضروری',shop:'فروشگاه آنلاین شهر',fashion:'مد و لباس‌های تازه',camera:'دوربین‌های عمومی شهر',gallery:'تصاویر و منظره‌های شهر',radio:'ایستگاه‌های رادیویی شهر',podcast:'پادکست‌های شهروندی',translate:'مترجم زبان‌های مختلف',language:'فرهنگ لغت و واژه‌نامه',drive:'فضای ذخیره‌سازی ابری',files:'مدیریت فایل‌های گوشی',reminders:'یادآورها و کارهای روزانه',calculator2:'محاسبه هزینه و انعام',games:'بازی‌های کوچک و سرگرمی',sport:'اخبار و نتایج ورزشی',news:'آخرین خبرهای شهر',jobs:'فرصت‌های شغلی و مأموریت‌ها',realestate:'آگهی خانه و ملک در شهر',travel:'راهنمای سفر و مکان‌های دیدنی',parking:'پارکینگ‌های عمومی شهر',support:'راهنما و پشتیبانی بازی'};return `<div class=bd style='text-align:center;padding-top:30px'><div style='font-size:72px'>${a.i}</div><h2>${a.n}</h2><p class=mu>${content[k]||'خدمات شهر آزاد'}</p><div class=card style='display:block;text-align:right;margin-top:24px'>${k==='jobs'?'🎯 پیک بسته · $35<br>☕ باریستا · $25<br>👕 فروشنده · $30':k==='taxi'?'🚕 برای درخواست تاکسی به ایستگاه مرکزی برو.':k==='parking'?'🅿️ پارکینگ‌های مرکز شهر و میدان فروشگاه‌ها':k==='realestate'?'🏠 خانه‌های قابل خرید به‌زودی در این برنامه نمایش داده می‌شوند.':'این برنامه برای شهروندان شهر آزاد فعال است.'}</div><button class=btn onclick="go('home')">بازگشت به صفحه اصلی</button></div>`}
 function sres(){const q=sq.trim().toLowerCase();if(!q)return '<p class=mu dir=auto>دنبال بازیکن، پست یا اپ بگرد</p>';let h='';
  Object.values(pl).filter(p=>p.name.toLowerCase().includes(q)).forEach(p=>h+=`<div class=ul><u>${esc(p.name[0])}</u>${esc(p.name)} ${p.on?'🟢':''}</div>`);
  posts.filter(p=>p.text.toLowerCase().includes(q)).forEach(p=>h+=`<div class=card dir=auto>📷 <b>${esc(p.by)}</b>: ${esc(p.text)}</div>`);
