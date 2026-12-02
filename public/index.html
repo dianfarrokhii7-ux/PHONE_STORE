@@ -1,0 +1,197 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>شهر آزاد</title>
+<style>
+body{margin:0;overflow:hidden;font-family:Tahoma,system-ui,sans-serif;background:#9fd3f5;color:#fff}canvas{display:block}
+#hud{position:fixed;top:10px;right:10px;background:#0008;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.8;z-index:3}
+#hint{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#000a;padding:8px 18px;border-radius:20px;font-size:15px;display:none;z-index:3}
+#tt{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#111e;padding:10px 18px;border-radius:14px;display:none;z-index:9}
+#ov{position:fixed;inset:0;background:linear-gradient(#1b2b4b,#4b78a8);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;z-index:20}
+#ov input,#ov button{font:inherit;font-size:18px;padding:12px 20px;border-radius:12px;border:0}#ov button{background:#ffb703;font-weight:700;cursor:pointer}
+#ph{position:fixed;left:24px;bottom:-720px;width:300px;height:610px;background:#111;border-radius:44px;border:3px solid #555;padding:9px;box-sizing:border-box;transition:.35s;direction:ltr;box-shadow:0 20px 60px #000b;z-index:5;text-align:left}
+#ph.on{bottom:20px}
+#scr{width:100%;height:100%;border-radius:35px;overflow:hidden;background:linear-gradient(160deg,#2b5cff,#8a2be2 55%,#ff6b9d);position:relative;display:flex;flex-direction:column;color:#fff;font-size:13px}
+#scr.l{background:#fff;color:#111}.di{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:84px;height:22px;background:#000;border-radius:12px;z-index:2}
+.sb{display:flex;justify-content:space-between;padding:10px 24px 4px;font-size:12px;font-weight:700}
+.bd{flex:1;overflow:auto;padding:8px 10px}.hm{height:22px;display:flex;justify-content:center;align-items:center;cursor:pointer}.hm i{width:100px;height:4px;border-radius:3px;background:#888}
+.gr{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 4px;text-align:center;font-size:10px;padding-top:34px}
+.ic{width:54px;height:54px;border-radius:14px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:27px;cursor:pointer;color:#000}
+.card{background:#f2f2f7;border-radius:10px;padding:10px;margin:6px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.bar{width:100%;height:8px;background:#ddd;border-radius:5px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:#0a84ff}
+.btn{background:#0a84ff;color:#fff;border:0;border-radius:14px;padding:6px 14px;font-weight:700;cursor:pointer;font-size:12px}
+h2{margin:6px 0}.mu{color:#888;text-align:center}
+.ih{padding:36px 12px 6px;border-bottom:1px solid #eee}.lg{font:italic 700 24px 'Snell Roundhand',cursive,serif}
+.tb{display:flex;justify-content:space-around;padding:8px;border-top:1px solid #eee;font-size:20px;cursor:pointer;font-style:normal}.tb i{font-style:normal}
+.sr{display:flex;gap:10px;overflow:auto;padding-bottom:8px;font-size:10px;text-align:center}.sr div{cursor:pointer;min-width:54px}.sr b{display:block;width:46px;height:46px;border-radius:50%;margin:0 auto 3px;border:3px solid #fff;outline:2px solid #e1306c}
+.post{margin:0 -10px 12px;border-bottom:1px solid #eee}.uh{padding:6px 10px;font-weight:700}.uh u{display:inline-block;width:24px;height:24px;border-radius:50%;background:linear-gradient(45deg,#f9ce34,#ee2a7b);color:#fff;text-align:center;text-decoration:none;margin-right:6px;line-height:24px}
+.post img{width:100%;display:block}.pb{min-height:200px;display:flex;align-items:center;justify-content:center;padding:16px;font-size:20px;font-weight:700;color:#fff;text-align:center}
+.ac{padding:6px 10px;font-size:16px}.cp{padding:1px 10px;font-size:12px}
+.in{display:flex;gap:6px;padding:6px 10px;align-items:center}.in input,#scr textarea,#scr input.t{flex:1;border:1px solid #ddd;border-radius:16px;padding:7px 11px;font:inherit;background:#fff;color:#111;min-width:0;box-sizing:border-box}.in b{color:#0a84ff;cursor:pointer}
+.ch{padding:36px 12px 8px;font-weight:700;border-bottom:1px solid #eee}.ch span{cursor:pointer;font-size:20px;margin-right:6px}
+.m{max-width:75%;padding:7px 11px;border-radius:16px;background:#e9e9eb;margin:4px 0;word-break:break-word}.m.me{background:#0a84ff;color:#fff;margin-left:auto}
+.ul{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer}.ul u{width:36px;height:36px;border-radius:50%;background:#0a84ff;color:#fff;text-align:center;line-height:36px;text-decoration:none;font-weight:700}
+.sw{display:inline-block;width:30px;height:30px;border-radius:50%;margin:3px;cursor:pointer;border:3px solid #fff}.sw.on{border-color:#000}
+html,body{position:fixed;inset:0;width:100%;height:100%;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{touch-action:none}#scr input,#scr textarea{font-size:16px!important;-webkit-user-select:text;user-select:text}.bd{-webkit-overflow-scrolling:touch}
+#tc{position:fixed;inset:0;pointer-events:none;z-index:4}
+#js{pointer-events:auto;touch-action:none;position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:#fff3;border:2px solid #fff6}
+#jk{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffb}
+#bt{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,64px);gap:12px;pointer-events:auto}
+#bt b{width:64px;height:64px;border-radius:50%;background:#0007;border:2px solid #fff6;display:flex;align-items:center;justify-content:center;font-size:26px;touch-action:none}#bt b.on{background:#ffb703bb}
+#ph.on ~ #tc{display:none!important}
+@media(pointer:coarse),(max-width:700px){#ph{left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 12px));height:min(640px,calc(100dvh - 12px));bottom:-120vh}#ph.on{bottom:6px}
+#hud{font-size:11px;padding:5px 9px;top:calc(8px + env(safe-area-inset-top));right:8px}#hud small{display:none}#hint{bottom:auto;top:70px}}
+</style></head><body>
+<div id="ov"><h1>🏙️ شهر آزاد</h1><input id="nm" maxlength="14" placeholder="اسمت رو بنویس"><button onclick="start()">ورود به بازی</button></div>
+<div id="hud"></div><div id="hint"></div><div id="tt"></div><div id="ph"><div id="scr"></div></div><div id="tc" style="display:none"><div id="js"><i id="jk"></i></div><div id="bt"><b id="bf">🚪</b><b id="bp">📱</b><b id="bb">🛑</b><b id="br">🏃</b></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const la=(a,b,t)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*t};
+let cid=localStorage.cid||(localStorage.cid=Math.random().toString(36).slice(2)+Date.now().toString(36));
+let sk,me,cars={},cm={},pl={},pm={},posts=[],stories=[],msgs=[],ready=0,boxes=[],ct=JSON.parse(localStorage['ct'+cid]||'{}');
+let jx=0,jy=0;const lp={x:0,z:0,r:0,a:0};let cy=0,cp=.28,drag=0,keys={};
+$('#nm').value=localStorage.nm||'';
+function toast(t){const e=$('#tt');e.textContent=t;e.style.display='block';clearTimeout(e.h);e.h=setTimeout(()=>e.style.display='none',3500)}
+// ---------- THREE ----------
+const T=matchMedia("(pointer:coarse)").matches;const R=new THREE.WebGLRenderer({antialias:!T,powerPreference:"high-performance"});R.setSize(innerWidth,innerHeight);R.setPixelRatio(T?Math.min(devicePixelRatio,1.25):Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(R.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x9fd3f5);sc.fog=new THREE.Fog(0x9fd3f5,T?60:90,T?230:340);
+const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.2,T?360:700);
+sc.add(new THREE.HemisphereLight(0xdcefff,0x5a6b4a,1));
+const sun=new THREE.DirectionalLight(0xfff1d6,1.7);sun.castShadow=true;sun.shadow.mapSize.set(T?1024:2048,T?1024:2048);const sh=sun.shadow.camera;sh.left=sh.bottom=-(T?55:80);sh.right=sh.top=T?55:80;sh.far=400;sh.updateProjectionMatrix();sc.add(sun,sun.target);
+onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
+const BX=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o));
+const add=(g,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;return o};
+let seed=11;const rr=()=>(seed=seed*16807%2147483647)/2147483647;
+function build(){
+ const g=add(new THREE.PlaneGeometry(900,900),M(0x6fa05a),0,0,0,1,1,1);g.rotation.x=-Math.PI/2;g.castShadow=false;sc.add(g);
+ const rc=document.createElement('canvas');rc.width=rc.height=64;let x=rc.getContext('2d');x.fillStyle='#33353a';x.fillRect(0,0,64,64);for(let i=0;i<300;i++){x.fillStyle=`rgba(${rr()*255|0},${rr()*255|0},${rr()*255|0},.05)`;x.fillRect(rr()*64,rr()*64,2,2)}x.fillStyle='#ddd';x.fillRect(2,0,2,64);x.fillRect(60,0,2,64);x.fillStyle='#f2c230';x.fillRect(31,6,3,32);
+ const rt=new THREE.CanvasTexture(rc);rt.wrapS=rt.wrapT=THREE.RepeatWrapping;rt.repeat.set(1,40);rt.encoding=THREE.sRGBEncoding;rt.anisotropy=8;
+ const rm=M(0xffffff,{map:rt,roughness:.9});
+ for(let k=-4;k<=4;k++)for(let d=0;d<2;d++){const r=add(new THREE.PlaneGeometry(12,480),rm,d?0:k*60,.05+d*.01,d?k*60:0,1,1,1);r.rotation.set(-Math.PI/2,0,d?Math.PI/2:0);r.castShadow=false;sc.add(r)}
+ const wc=document.createElement('canvas');wc.width=wc.height=128;x=wc.getContext('2d');x.fillStyle='#c8ccd2';x.fillRect(0,0,128,128);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=rr()<.3?'#ffe9a8':'#2f4a66';x.fillRect(i*32+5,j*32+6,22,20)}
+ const wt=new THREE.CanvasTexture(wc);wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.encoding=THREE.sRGBEncoding;wt.anisotropy=8;
+ const tp=[];
+ for(let i=-4;i<4;i++)for(let j=-4;j<4;j++){const cx=(i+.5)*60,cz=(j+.5)*60,park=rr()<.18;
+  sc.add(add(BX,M(park?0x5f9a4a:0x9a9d99),cx,.06,cz,48,.12,48));
+  if(!park)for(let q=0;q<4;q++){if(rr()<.15)continue;const w=14+rr()*8,d=14+rr()*8,hh=(i>-2&&i<1&&j>-2&&j<1?35+rr()*45:10+rr()*28),bx=cx+(q%2?1:-1)*12,bz=cz+(q>1?1:-1)*12;
+   const gm=new THREE.BoxGeometry(w,hh,d),uv=gm.attributes.uv;for(let f=0;f<6;f++)for(let v=0;v<4;v++){const n=f*4+v,a=f<2?d:w,b=f<4&&f>1?d:hh;uv.setXY(n,uv.getX(n)*a/20,uv.getY(n)*(f<2||f>3?hh:d)/16)}
+   const m=new THREE.Mesh(gm,M(new THREE.Color().setHSL(.08+rr()*.1,.15,.75+rr()*.2),{map:wt}));m.position.set(bx,hh/2,bz);m.castShadow=m.receiveShadow=true;sc.add(m);boxes.push({x:bx,z:bz,hw:w/2,hd:d/2})}
+  for(let t=0;t<(park?(T?9:22):(T?3:6));t++)tp.push([cx+(rr()-.5)*(park?44:46),cz+(rr()-.5)*(park?44:46),.8+rr()*.7])}
+ const tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.3,3,6),M(0x6b4a2b),tp.length),lf=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.8,1),M(0x2f7d32),tp.length),o=new THREE.Object3D();
+ tp.forEach((p,i)=>{o.position.set(p[0],1.5*p[2],p[1]);o.scale.setScalar(p[2]);o.updateMatrix();tr.setMatrixAt(i,o.matrix);o.position.y=4.2*p[2];o.updateMatrix();lf.setMatrixAt(i,o.matrix)});
+ tr.castShadow=lf.castShadow=true;sc.add(tr,lf)}
+function label(n){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='#0009';x.fillRect(0,10,256,44);x.fillStyle='#fff';x.font='bold 28px Tahoma';x.textAlign='center';x.fillText(n,128,42);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(1.8,.45,1);s.position.y=2.3;s.renderOrder=9;return s}
+function human(name){let h=0;for(const c of name)h=h*31+c.charCodeAt(0);const g=new THREE.Group(),sk=M(0xe0b090),sh=M(new THREE.Color().setHSL((h%360)/360,.6,.5)),pn=M(0x2a3550),sp=new THREE.SphereGeometry(.2,16,12);
+ g.add(add(BX,sh,0,1.15,0,.5,.7,.28),add(sp,sk,0,1.72,0,1,1.1,1),add(sp,M(0x222222),0,1.8,-.03,1.05,.7,1.05));
+ g.add(add(BX,M(0x111111),-.07,1.74,.19,.05,.05,.03),add(BX,M(0x111111),.07,1.74,.19,.05,.05,.03));
+ const lim=(m,x,y,w,hh,end)=>{const p=new THREE.Group();p.position.set(x,y,0);p.add(add(BX,m,0,-hh/2,0,w,hh,w),add(BX,end,0,-hh+.05,0,w*1.05,.12,w*1.2));g.add(p);return p};
+ g.arms=[lim(sh,-.34,1.46,.16,.62,sk),lim(sh,.34,1.46,.16,.62,sk)];g.legs=[lim(pn,-.14,.8,.2,.8,M(0xeeeeee)),lim(pn,.14,.8,.2,.8,M(0xeeeeee))];g.add(label(name));return g}
+function carMesh(col){const g=new THREE.Group(),paint=M(col,{metalness:.5,roughness:.25}),glass=M(0x203040,{metalness:.8,roughness:.05,transparent:true,opacity:.5}),blk=M(0x111111),lt=M(0xfff6c8,{emissive:0xffe9a0,emissiveIntensity:1.6}),rd=M(0xaa0000,{emissive:0xff0000,emissiveIntensity:1});
+ g.add(add(BX,paint,0,.62,0,1.9,.5,4.4),add(BX,paint,0,.95,1.55,1.85,.12,1.2),add(BX,glass,0,1.12,-.3,1.7,.5,2.2),add(BX,paint,0,1.4,-.3,1.75,.07,2),add(BX,blk,0,.42,2.2,1.9,.22,.15),add(BX,blk,0,.42,-2.2,1.9,.22,.15),
+  add(BX,lt,.65,.72,2.2,.45,.14,.05),add(BX,lt,-.65,.72,2.2,.45,.14,.05),add(BX,rd,.65,.75,-2.2,.5,.14,.05),add(BX,rd,-.65,.75,-2.2,.5,.14,.05),add(BX,M(0x222222),.45,.78,-.1,.5,.4,.5),add(BX,M(0x222222),-.45,.78,-.1,.5,.4,.5),add(BX,paint,1,1.0,.8,.14,.1,.2),add(BX,paint,-1,1.0,.8,.14,.1,.2));
+ g.fw=[];g.sp=[];const tire=M(0x161616),rim=M(0xcfd4d8,{metalness:.9,roughness:.2});
+ [[1,1.4],[-1,1.4],[1,-1.4],[-1,-1.4]].forEach(([sx,z],i)=>{const pv=new THREE.Group();pv.position.set(sx*.98,.38,z);const sp=new THREE.Group(),t=add(new THREE.CylinderGeometry(.38,.38,.28,20),tire,0,0,0,1,1,1),r=add(new THREE.CylinderGeometry(.22,.22,.3,10),rim,0,0,0,1,1,1);t.rotation.z=r.rotation.z=Math.PI/2;sp.add(t,r);pv.add(sp);g.add(pv);g.sp.push(sp);if(z>0)g.fw.push(pv)});return g}
+const hit=(x,z,r)=>Math.abs(x)>235||Math.abs(z)>235||boxes.some(b=>Math.abs(x-b.x)<b.hw+r&&Math.abs(z-b.z)<b.hd+r);
+// ---------- network ----------
+function start(){const n=$('#nm').value.trim()||'Player';localStorage.nm=n;sk=io();
+ sk.on('connect',()=>sk.emit('join',{cid,name:n}));
+ sk.on('init',d=>{me=d.me;cars=d.cars;pl={};d.pl.forEach(p=>pl[p.id]=p);posts=d.posts;stories=d.stories;msgs=d.msgs;lp.x=me.x;lp.z=me.z;if(!ready){ready=1;build();loop()}carsU();$('#ov').style.display='none';
+  $('#hud').innerHTML=`👤 ${esc(me.name)}<br>📱 ${me.model} · ${me.gb>=1024?'1 TB':me.gb+' GB'}<br><small>WASD حرکت · Shift دویدن · کشیدن ماوس: دوربین<br>F سوار/پیاده · Space ترمز · P گوشی</small>`;
+  if(d.isNew)toast('🎁 یه ماشین هدیه گرفتی! نزدیک خودته ('+(T?'🚪':'F')+')')});
+ sk.on('pl',a=>{const old=pl[me.id];pl={};a.forEach(p=>pl[p.id]=p);const n=pl[me.id];if(old&&old.car&&n&&!n.car){lp.x=n.x;lp.z=n.z}rr2()});
+ sk.on('cars',c=>{cars=c;carsU()});
+ sk.on('mv',d=>{const p=pl[d.id];if(p)Object.assign(p,d)});
+ sk.on('c1',d=>{const c=cars[d.id];if(c)Object.assign(c,d)});
+ sk.on('posts',p=>{posts=p;rr2()});sk.on('stories',p=>{stories=p;rr2()});
+ sk.on('msg',m=>{msgs.push(m);const my=m.k==='ig'?me.name:me.num;if(m.from!==my)toast('📩 پیام جدید از '+(m.k==='im'?(ct[m.from]||fmt(m.from)):m.from));rr2()})}
+function carsU(){for(const id in cars){if(!cm[id]){cm[id]=carMesh(cars[id].color);cm[id].position.set(cars[id].x,0,cars[id].z);cm[id].rotation.y=cars[id].r;sc.add(cm[id])}}}
+const rr2=()=>{if($('#ph').classList.contains('on'))render()};
+// ---------- input ----------
+onkeydown=e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)||!me)return;const k=e.key.toLowerCase();keys[k]=1;if(k==='f')fkey();if(k==='p')$('#ph').classList.toggle('on'),render();if(k==='escape')$('#ph').classList.remove('on')};
+onkeyup=e=>keys[e.key.toLowerCase()]=0;
+let dp=null,lx=0,ly=0;R.domElement.onpointerdown=e=>{dp=e.pointerId;lx=e.clientX;ly=e.clientY;drag=1};onpointerup=onpointercancel=e=>{if(e.pointerId===dp){dp=null;drag=0}};
+onpointermove=e=>{if(e.pointerId===dp){cy-=(e.clientX-lx)*.006;cp=clamp(cp+(e.clientY-ly)*.005,-.1,1.2);lx=e.clientX;ly=e.clientY}};
+function nearCar(){let b=null,bd=5;for(const id in cars){const c=cm[id],d=Math.hypot(c.position.x-lp.x,c.position.z-lp.z);if(d<bd){bd=d;b=id}}return b}
+function fkey(){const p=pl[me.id];if(!p)return;if(p.car){const c=cars[p.car],s=p.seat==='d'?1:-1;sk.emit('exit',{x:c.x+Math.cos(c.r)*2.7*s,z:c.z-Math.sin(c.r)*2.7*s})}else{const n=nearCar();if(n)sk.emit('enter',n)}}
+if(T)$('#tc').style.display='block';
+const js=$('#js'),jk=$('#jk');let jt=null;
+function jm(t){const q=js.getBoundingClientRect(),dx=t.clientX-q.left-q.width/2,dy=t.clientY-q.top-q.height/2,m=Math.min(1,Math.hypot(dx,dy)/(q.width/2)),an=Math.atan2(dy,dx);jx=Math.cos(an)*m;jy=-Math.sin(an)*m;if(m<.15)jx=jy=0;jk.style.transform=`translate(${Math.cos(an)*m*45}px,${Math.sin(an)*m*45}px)`}
+js.ontouchstart=e=>{e.preventDefault();jt=e.changedTouches[0].identifier;jm(e.changedTouches[0])};
+js.ontouchmove=e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===jt)jm(t)};
+js.ontouchend=js.ontouchcancel=e=>{jt=null;jx=jy=0;jk.style.transform=''};
+$('#bf').onpointerdown=e=>{e.preventDefault();fkey()};$('#bp').onpointerdown=e=>{e.preventDefault();tph()};
+$('#bb').onpointerdown=e=>{e.preventDefault();keys[' ']=1;e.target.classList.add('on')};$('#bb').onpointerup=$('#bb').onpointercancel=e=>{keys[' ']=0;e.target.classList.remove('on')};
+$('#br').onpointerdown=e=>{e.preventDefault();keys.shift=!keys.shift;e.target.classList.toggle('on',!!keys.shift)};
+// ---------- loop ----------
+const clk=new THREE.Clock();let nt=0;
+function drive(c,dt){const f=keys.w||keys.arrowup||jy>.3,b=keys.s||keys.arrowdown||jy<-.3;let v=c.v||0;
+ if(f)v+=(v<0?30:15)*dt;else if(b)v-=(v>0?30:11)*dt;else v-=Math.sign(v)*Math.min(Math.abs(v),5*dt);
+ if(keys[' '])v-=Math.sign(v)*Math.min(Math.abs(v),32*dt);v=clamp(v,-9,38);
+ const t=clamp((keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0)-jx,-1,1)*(.55-Math.min(Math.abs(v),38)/38*.3);c.st=(c.st||0)+(t-(c.st||0))*Math.min(1,dt*8);
+ const nr=c.r+v*Math.tan(c.st)/2.8*dt,nx=c.x+Math.sin(nr)*v*dt,nz=c.z+Math.cos(nr)*v*dt;
+ if(hit(nx,nz,2)){v*=-.3}else{c.x=nx;c.z=nz;c.r=nr}c.v=v}
+function walk(dt){const w=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+jy,a=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0)-jx;
+ let mx=Math.sin(cy)*w+Math.cos(cy)*a,mz=Math.cos(cy)*w-Math.sin(cy)*a;const m=Math.hypot(mx,mz);let sp=0;
+ if(m){sp=keys.shift?9:5;mx/=m;mz/=m;const nx=lp.x+mx*sp*dt,nz=lp.z+mz*sp*dt;if(!hit(nx,lp.z,.5))lp.x=nx;if(!hit(lp.x,nz,.5))lp.z=nz;lp.r=la(lp.r,Math.atan2(mx,mz),Math.min(1,dt*12))}lp.a=sp}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05),mp=pl[me.id],mc=mp&&mp.car?cars[mp.car]:null;
+ if(mc&&mp.seat==='d')drive(mc,dt);else if(!mc)walk(dt);
+ nt+=dt;if(nt>.05){nt=0;if(mc&&mp.seat==='d')sk.volatile.emit('c1',{x:mc.x,z:mc.z,r:mc.r,v:mc.v,st:mc.st});else if(!mc)sk.volatile.emit('mv',{x:lp.x,z:lp.z,r:lp.r,a:lp.a})}
+ const k=Math.min(1,dt*10);
+ for(const id in cars){const c=cars[id],m=cm[id];if(!m)continue;const mine=mp&&mp.car===id&&mp.seat==='d';
+  if(mine){m.position.set(c.x,0,c.z);m.rotation.y=c.r}else{m.position.x+=(c.x-m.position.x)*k;m.position.z+=(c.z-m.position.z)*k;m.rotation.y=la(m.rotation.y,c.r,k)}
+  m.fw.forEach(w=>w.rotation.y=c.st||0);m.sp.forEach(w=>w.rotation.x+=(c.v||0)*dt/.38)}
+ for(const key in pl){const P=pl[key];let m=pm[key];if(!P.on){if(m){sc.remove(m);delete pm[key]}continue}
+  const mine=P.id===me.id;if(!m){m=pm[key]=human(P.name);m.position.set(P.x,0,P.z);sc.add(m)}
+  if(P.car&&cm[P.car]){const cc=cm[P.car],ry=cc.rotation.y,s=P.seat==='d'?.45:-.45;m.position.set(cc.position.x+Math.cos(ry)*s-Math.sin(ry)*.15,.28,cc.position.z-Math.sin(ry)*s-Math.cos(ry)*.15);m.rotation.y=ry;m.scale.setScalar(.62);m.legs.forEach(l=>l.rotation.x=-1.5);m.arms.forEach(l=>l.rotation.x=P.seat==='d'?-1.1:-.3)}
+  else{m.scale.setScalar(1);const x=mine?lp.x:P.x,z=mine?lp.z:P.z,r=mine?lp.r:P.r,a=mine?lp.a:(P.a||0);
+   if(mine)m.position.set(x,0,z);else{m.position.x+=(x-m.position.x)*k;m.position.z+=(z-m.position.z)*k}
+   m.rotation.y=mine?r:la(m.rotation.y,r,k);m.ph=(m.ph||0)+dt*a*1.8;const s=Math.sin(m.ph)*Math.min(a/5,1.3)*.7;m.legs[0].rotation.x=s;m.legs[1].rotation.x=-s;m.arms[0].rotation.x=-s;m.arms[1].rotation.x=s}}
+ const tg=mc&&cm[mp.car]?cm[mp.car].position:new THREE.Vector3(lp.x,0,lp.z);
+ if(mc&&!drag&&Math.abs(mc.v||0)>1&&mp.seat==='d')cy=la(cy,cm[mp.car].rotation.y,dt*2);
+ const d=mc?10:6,hr=Math.cos(cp)*d;cam.position.set(tg.x-Math.sin(cy)*hr,Math.sin(cp)*d+1.8,tg.z-Math.cos(cy)*hr);cam.lookAt(tg.x,1.4,tg.z);
+ sun.position.set(tg.x+60,100,tg.z+40);sun.target.position.copy(tg);
+ const h=$('#hint');if(!mc){const n=nearCar();h.style.display=n?'block':'none';h.textContent=(T?'🚪 ':'F — ')+'سوار ماشین شو'}else{h.style.display='block';h.textContent=(T?'🚪 ':'F — ')+'پیاده شو'+(mp.seat==='p'?' (سرنشین)':'')}
+ R.render(sc,cam)}
+// ---------- phone ----------
+const A={set:{n:'Settings',c:'#8e8e93',i:'⚙️'},st:{n:'App Store',c:'#0a84ff',i:'🅰️'},se:{n:'Seek',c:'#fff',i:'🔎'},ig:{n:'Instagram',c:'linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)',i:'📷',mb:20},im:{n:'iMessage',c:'#34c759',i:'💬',mb:10}};
+const BG=['linear-gradient(135deg,#f9ce34,#ee2a7b)','linear-gradient(135deg,#00c6ff,#0072ff)','linear-gradient(135deg,#11998e,#38ef7d)','linear-gradient(135deg,#8e2de2,#4a00e0)','linear-gradient(135deg,#ff512f,#dd2476)','linear-gradient(135deg,#232526,#414345)'];
+let scr='home',ig={t:'f',s:null,c:null,bg:0,txt:'',img:null},im={c:null,add:0},busy={},sq='';
+const fmt=n=>String(n).replace(/(\+1)(\d{3})(\d{3})(\d{4})/,'$1 ($2) $3-$4');
+const go=k=>{scr=k;ig.s=null;ig.c=null;im.c=null;im.add=0;render()};
+function render(){if(!me)return;const a=document.activeElement,id=a&&a.id,v=a&&a.value,s=$('#scr');s.className=scr==='home'?'':'l';
+ const b={home,set:settings,st:store,se:search,ig:igApp,im:imApp}[scr]();
+ s.innerHTML=`<div class=di></div><div class=sb><span>9:41</span><span>5G 🔋 <b onclick="tph()" style="cursor:pointer;margin-left:6px">✕</b></span></div>${b}<div class=hm onclick="go('home')"><i></i></div>`;
+ if(id){const e=document.getElementById(id);if(e&&'value'in e&&e.type!=='file'){e.value=v;e.focus()}}const c=$('#cb');if(c)c.scrollTop=1e9}
+const tph=()=>{$('#ph').classList.toggle('on');render()};
+function home(){return `<div class=gr>${['set','st','se',...me.apps].map(k=>`<div onclick="go('${k}')"><div class=ic style="background:${A[k].c}">${A[k].i}</div>${A[k].n}</div>`).join('')}</div>`}
+function settings(){const used=15.8+me.apps.reduce((s,k)=>s+A[k].mb,0)/1024;return `<div class=bd><h2>Settings</h2><div class=card>Name<b>${esc(me.name)}</b></div><div class=card>Model Name<b>${me.model}</b></div><div class=card>Capacity<b>${me.gb>=1024?'1 TB':me.gb+' GB'}</b></div><div class=card>iOS Version<b>26.1</b></div><div class=card style="display:block">Storage — ${used.toFixed(2)} GB of ${me.gb>=1024?'1 TB':me.gb+' GB'}<div class=bar><i style="width:${used/me.gb*100}%"></i></div></div><h3>Apps</h3>${me.apps.map(k=>`<div class=card>${A[k].i} ${A[k].n}<span>${A[k].mb} MB</span></div>`).join('')||'<p class=mu>—</p>'}</div>`}
+function store(){return `<div class=bd><h2>App Store</h2>${['ig','im'].map(k=>`<div class=card><span style="display:flex;gap:10px;align-items:center"><span class=ic style="background:${A[k].c};margin:0;width:44px;height:44px">${A[k].i}</span><span><b>${A[k].n}</b><br><small>${A[k].mb} MB</small></span></span>${me.apps.includes(k)?`<button class=btn onclick="go('${k}')">OPEN</button>`:busy[k]?'<small>Downloading…</small>':`<button class=btn onclick="getApp('${k}')">GET</button>`}</div>`).join('')}</div>`}
+function getApp(k){busy[k]=1;render();setTimeout(()=>{me.apps.push(k);sk.emit('app',k);delete busy[k];render()},1800)}
+function sres(){const q=sq.trim().toLowerCase();if(!q)return '<p class=mu dir=auto>دنبال بازیکن، پست یا اپ بگرد</p>';let h='';
+ Object.values(pl).filter(p=>p.name.toLowerCase().includes(q)).forEach(p=>h+=`<div class=ul><u>${esc(p.name[0])}</u>${esc(p.name)} ${p.on?'🟢':''}</div>`);
+ posts.filter(p=>p.text.toLowerCase().includes(q)).forEach(p=>h+=`<div class=card dir=auto>📷 <b>${esc(p.by)}</b>: ${esc(p.text)}</div>`);
+ Object.keys(A).filter(k=>A[k].n.toLowerCase().includes(q)).forEach(k=>h+=`<div class=card>${A[k].i} ${A[k].n}</div>`);return h||'<p class=mu>چیزی پیدا نشد</p>'}
+function search(){return `<div class=bd><h2 style="text-align:center;font-size:34px;margin-top:30px"><span style="color:#4285f4">S</span><span style="color:#ea4335">e</span><span style="color:#fbbc05">e</span><span style="color:#34a853">k</span></h2><input class=t id=q dir=auto placeholder="Search…" value="${esc(sq)}" oninput="sq=this.value;$('#sr').innerHTML=sres()" style="width:100%;margin-bottom:8px"><div id=sr>${sres()}</div></div>`}
+const BGS=()=>BG.map((b,i)=>`<span class="sw ${ig.bg===i?'on':''}" style="background:${b}" onclick="ig.bg=${i};render()"></span>`).join('');
+const postH=p=>`<div class=post><div class=uh><u>${esc(p.by[0])}</u>${esc(p.by)}</div>${p.img?`<img src="${p.img}">`:`<div class=pb dir=auto style="background:${BG[p.bg]}">${esc(p.text)}</div>`}<div class=ac><span onclick="sk.emit('like',${p.id})" style="cursor:pointer">${p.likes.includes(me.name)?'❤️':'🤍'}</span> ${p.likes.length}</div>${p.img&&p.text?`<div class=cp dir=auto><b>${esc(p.by)}</b> ${esc(p.text)}</div>`:''}${p.cm.slice(-3).map(c=>`<div class=cp dir=auto><b>${esc(c.by)}</b> ${esc(c.text)}</div>`).join('')}<div class=in><input id=c${p.id} dir=auto placeholder="Add a comment…" onkeydown="if(event.key=='Enter')cmt(${p.id})"><b onclick="cmt(${p.id})">Post</b></div></div>`;
+function cmt(id){const e=$('#c'+id);if(e.value.trim()){sk.emit('comment',{id,text:e.value});e.value=''}}
+function chatV(k,w,t,back){const my=k==='ig'?me.name:me.num,L=msgs.filter(m=>m.k===k&&(m.from===my&&m.to===w||m.from===w&&m.to===my));
+ return `<div class=ch><span onclick="${back};render()">‹</span> ${esc(t)}</div><div class=bd id=cb>${L.map(m=>`<div class="m ${m.from===my?'me':''}" dir=auto>${esc(m.text)}</div>`).join('')}</div><div class=in><input id=mi dir=auto placeholder="${k==='im'?'iMessage':'Message…'}" onkeydown="if(event.key=='Enter')sm('${k}')"><b onclick="sm('${k}')">↑</b></div>`}
+function sm(k){const e=$('#mi'),v=e.value.trim();if(!v)return;e.value='';sk.emit('msg',{k,to:k==='ig'?ig.c:im.c,text:v},ok=>{if(!ok)toast('ارسال نشد')})}
+let ul=[];
+function igApp(){if(ig.s!=null&&stories[ig.s]){const s=stories[ig.s];return `<div class=bd onclick="ig.s=null;render()" style="padding:0;background:${BG[s.bg]};display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;position:relative;color:#fff">${s.img?`<img src="${s.img}" style="width:100%">`:''}<div style="position:absolute;top:44px;left:14px;font-size:13px">${esc(s.by)}</div><div dir=auto style="padding:20px;${s.img?'position:absolute;bottom:20px':''}">${esc(s.text)}</div></div>`}
+ const tb=`<div class=tb><i onclick="ig.t='f';ig.c=null;render()">🏠</i><i onclick="ig.t='n';render()">➕</i><i onclick="ig.t='d';ig.c=null;render()">✉️</i></div>`;let b;
+ if(ig.t==='f')b=`<div class=ih><span class=lg>Instagram</span></div><div class=bd><div class=sr>${stories.map((s,i)=>`<div onclick="ig.s=${i};render()"><b style="background:${BG[s.bg]}"></b>${esc(s.by)}</div>`).join('')||'<span class=mu>استوری نیست</span>'}</div>${posts.map(postH).join('')||'<p class=mu>اولین پست رو تو بذار!</p>'}</div>`;
+ else if(ig.t==='n')b=`<div class=ih><span class=lg>New</span></div><div class=bd><textarea id=tx dir=auto rows=3 placeholder="متن / کپشن…" oninput="ig.txt=this.value" style="width:100%;border-radius:10px">${esc(ig.txt)}</textarea><div>${BGS()}</div><p>📎 <input type=file id=fi accept="image/*" onchange="pick(this)" style="max-width:200px"></p>${ig.img?`<img src="${ig.img}" style="width:100%;border-radius:8px">`:`<div class=pb dir=auto style="background:${BG[ig.bg]};border-radius:8px;min-height:90px;font-size:16px">${esc(ig.txt)||'پیش‌نمایش'}</div>`}<p><button class=btn onclick="pub('post')">Share Post</button> <button class=btn style="background:#e1306c" onclick="pub('story')">Add Story</button></p></div>`;
+ else if(ig.c!=null)b=chatV('ig',ig.c,ig.c,"ig.c=null");
+ else{ul=Object.values(pl).filter(p=>p.id!==me.id);b=`<div class=ih><span class=lg>Direct</span></div><div class=bd>${ul.map((p,i)=>`<div class=ul onclick="ig.c=ul[${i}].name;render()"><u>${esc(p.name[0])}</u>${esc(p.name)} ${p.on?'🟢':''}</div>`).join('')||'<p class=mu>هنوز بازیکن دیگه‌ای نیست</p>'}</div>`}
+ return b+tb}
+function pick(inp){const f=inp.files[0];if(!f)return;const im2=new Image();im2.onload=()=>{const s=Math.min(1,360/Math.max(im2.width,im2.height)),c=document.createElement('canvas');c.width=im2.width*s;c.height=im2.height*s;c.getContext('2d').drawImage(im2,0,0,c.width,c.height);ig.img=c.toDataURL('image/jpeg',.7);render()};im2.src=URL.createObjectURL(f)}
+function pub(k){if(!ig.txt.trim()&&!ig.img)return toast('یه چیزی بنویس یا عکس بذار');sk.emit(k,{text:ig.txt,bg:ig.bg,img:ig.img});ig.txt='';ig.img=null;ig.t='f';render()}
+let nl=[];
+function imApp(){if(im.add)return `<div class=ch><span onclick="im.add=0;render()">‹</span> New Contact</div><div class=bd><input class=t id=cn dir=auto placeholder="Name" style="width:100%;margin:6px 0"><input class=t id=cu placeholder="+1555…" style="width:100%;margin:6px 0"><button class=btn onclick="addC()">Add</button></div>`;
+ if(im.c)return chatV('im',im.c,ct[im.c]||fmt(im.c),"im.c=null");
+ const s=new Set([...Object.keys(ct),...msgs.filter(m=>m.k==='im').map(m=>m.from===me.num?m.to:m.from)]);nl=[...s];
+ return `<div class=ch style="display:flex;justify-content:space-between">Messages<b style="color:#0a84ff;cursor:pointer" onclick="im.add=1;render()">＋ Add</b></div><div class=bd><div class=card style="display:block">شماره شما<br><b>${fmt(me.num)}</b></div>${nl.map((n,i)=>`<div class=ul onclick="im.c=nl[${i}];render()"><u>${esc((ct[n]||'#')[0])}</u><span>${esc(ct[n]||fmt(n))}<br><small style="color:#888">${fmt(n)}</small></span></div>`).join('')||'<p class=mu>با Add یه شماره اضافه کن</p>'}</div>`}
+function addC(){const n=$('#cu').value.replace(/[^\d+]/g,''),nm=$('#cn').value.trim();sk.emit('lookup',n,r=>{if(!r)return toast('این شماره پیدا نشد');if(n===me.num)return toast('این شماره خودته 😄');ct[n]=nm||r.name;localStorage['ct'+cid]=JSON.stringify(ct);im.add=0;im.c=n;render()})}
+</script></body></html>
