@@ -9,7 +9,16 @@ body{margin:0;overflow:hidden;font-family:Tahoma,system-ui,sans-serif;background
 #ph{position:fixed;left:24px;bottom:-720px;width:300px;height:610px;background:#111;border-radius:44px;border:3px solid #555;padding:9px;box-sizing:border-box;transition:.35s;direction:ltr;box-shadow:0 20px 60px #000b;z-index:5;text-align:left}
 #ph.on{bottom:20px}
 #scr{width:100%;height:100%;border-radius:35px;overflow:hidden;background:linear-gradient(160deg,#2b5cff,#8a2be2 55%,#ff6b9d);position:relative;display:flex;flex-direction:column;color:#fff;font-size:13px}
-#scr.l{background:#fff;color:#111}.di{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:84px;height:22px;background:#000;border-radius:12px;z-index:2}
+#scr.l{background:#fff;color:#111}
+#scr.lock{background:linear-gradient(160deg,#192b50,#526f9d 55%,#202c48);color:#fff;text-align:center}
+.lockscreen{height:100%;display:flex;flex-direction:column;align-items:center;padding:24px 18px;box-sizing:border-box;color:#fff}
+.locktop{width:100%;display:flex;justify-content:space-between;font-size:12px}
+.lockdate{margin-top:54px;font-size:15px;opacity:.9}
+.locktime{font-size:76px;font-weight:200;letter-spacing:-4px;line-height:1.15;font-variant-numeric:tabular-nums;text-shadow:0 3px 20px #0003}
+.lockhint{font-size:12px;margin:20px 0 12px;opacity:.9}
+.lockscreen input{width:80%;padding:12px;border:1px solid #ffffff88;border-radius:12px;background:#ffffff20;color:#fff;text-align:center;font:inherit;outline:none}
+.lockscreen input::placeholder{color:#ddd}.lockscreen .btn{margin-top:12px;background:#fff;color:#1b3156;padding:10px 24px}
+.lockfoot{margin-top:auto;font-size:12px;opacity:.8}.di{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:84px;height:22px;background:#000;border-radius:12px;z-index:2}
 .sb{display:flex;justify-content:space-between;padding:10px 24px 4px;font-size:12px;font-weight:700}
 .bd{flex:1;overflow:auto;padding:8px 10px}.hm{height:22px;display:flex;justify-content:center;align-items:center;cursor:pointer}.hm i{width:100px;height:4px;border-radius:3px;background:#888}
 .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 4px;text-align:center;font-size:10px;padding-top:34px}
@@ -62,19 +71,33 @@ function toast(t){const e=$('#tt');e.textContent=t;e.style.display='block';clear
 // ---------- THREE ----------
 const T='ontouchstart' in window||navigator.maxTouchPoints>0;const R=new THREE.WebGLRenderer({antialias:!T,powerPreference:"high-performance"});R.setSize(innerWidth,innerHeight);R.setPixelRatio(T?Math.min(devicePixelRatio,1.25):Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(R.domElement);
 const sc=new THREE.Scene();sc.background=new THREE.Color(0x9fd3f5);sc.fog=new THREE.Fog(0x9fd3f5,T?60:90,T?230:340);
-const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.2,T?360:700);
-sc.add(new THREE.HemisphereLight(0xdcefff,0x5a6b4a,1));
+const gameClock={start:performance.now(),base:8*60};
+function gameMinutes(){return (gameClock.base+(performance.now()-gameClock.start)/1000*15)%1440}
+function gameTimeString(){const m=gameMinutes(),h=Math.floor(m/60),mi=Math.floor(m%60);return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')}
+const dayColor=new THREE.Color(0x9fd3f5),nightColor=new THREE.Color(0x071329),skyNow=new THREE.Color();
+const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.2,T?360:700);sc.add(cam);
+const hemi=new THREE.HemisphereLight(0xdcefff,0x5a6b4a,1);sc.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff1d6,1.7);sun.castShadow=true;sun.shadow.mapSize.set(T?1024:2048,T?1024:2048);const sh=sun.shadow.camera;sh.left=sh.bottom=-(T?55:80);sh.right=sh.top=T?55:80;sh.far=400;sh.updateProjectionMatrix();sc.add(sun,sun.target);
 onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
 const BX=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o));
 const add=(g,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;return o};
-let seed=11;const rr=()=>(seed=seed*16807%2147483647)/2147483647;
+const streetLamps=[];let flashlightOn=false,phoneFlash=null;let seed=11;const rr=()=>(seed=seed*16807%2147483647)/2147483647;
 function build(){
  const g=add(new THREE.PlaneGeometry(900,900),M(0x6fa05a),0,0,0,1,1,1);g.rotation.x=-Math.PI/2;g.castShadow=false;sc.add(g);
  const rc=document.createElement('canvas');rc.width=rc.height=64;let x=rc.getContext('2d');x.fillStyle='#33353a';x.fillRect(0,0,64,64);for(let i=0;i<300;i++){x.fillStyle=`rgba(${rr()*255|0},${rr()*255|0},${rr()*255|0},.05)`;x.fillRect(rr()*64,rr()*64,2,2)}x.fillStyle='#ddd';x.fillRect(2,0,2,64);x.fillRect(60,0,2,64);x.fillStyle='#f2c230';x.fillRect(31,6,3,32);
  const rt=new THREE.CanvasTexture(rc);rt.wrapS=rt.wrapT=THREE.RepeatWrapping;rt.repeat.set(1,40);rt.encoding=THREE.sRGBEncoding;rt.anisotropy=8;
  const rm=M(0xffffff,{map:rt,roughness:.9});
  for(let k=-4;k<=4;k++)for(let d=0;d<2;d++){const r=add(new THREE.PlaneGeometry(12,480),rm,d?0:k*60,.05+d*.01,d?k*60:0,1,1,1);r.rotation.set(-Math.PI/2,0,d?Math.PI/2:0);r.castShadow=false;sc.add(r)}
+ // Streetlights are placed around city intersections and illuminate the roads at night.
+ const lampMat=M(0x343a40,{metalness:.65}),bulbMat=M(0xffd98a,{emissive:0xffb84d,emissiveIntensity:0});
+ for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+  const lg=new THREE.Group(),pole=add(new THREE.CylinderGeometry(.13,.2,7,8),lampMat,0,3.5,0,1,1,1);
+  lg.add(pole);lg.add(add(new THREE.BoxGeometry(1.7,.12,.12),lampMat,.72,6.8,0,1,1,1));
+  const head=add(new THREE.SphereGeometry(.28,10,8),bulbMat,1.48,6.72,0,1,1,1);lg.add(head);
+  const light=new THREE.PointLight(0xffc978,0,27,2);light.position.set(1.45,6.45,0);lg.add(light);
+  lg.position.set(i*60+8,0,j*60+8);sc.add(lg);streetLamps.push({light,bulb:head.material});
+ }
+ phoneFlash=new THREE.SpotLight(0xffffff,0,48,Math.PI/7,.45,1.2);cam.add(phoneFlash);phoneFlash.position.set(0,0,0);phoneFlash.target.position.set(0,0,-1);cam.add(phoneFlash.target);
  const wc=document.createElement('canvas');wc.width=wc.height=128;x=wc.getContext('2d');x.fillStyle='#c8ccd2';x.fillRect(0,0,128,128);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=rr()<.3?'#ffe9a8':'#2f4a66';x.fillRect(i*32+5,j*32+6,22,20)}
  const wt=new THREE.CanvasTexture(wc);wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.encoding=THREE.sRGBEncoding;wt.anisotropy=8;
  const tp=[];
@@ -117,8 +140,8 @@ const hit=(x,z,r)=>Math.abs(x)>235||Math.abs(z)>235||boxes.some(b=>Math.abs(x-b.
 // ---------- network ----------
 function start(){document.activeElement&&document.activeElement.blur();const n=$('#nm').value.trim()||'Player';localStorage.nm=n;sk=io();
  sk.on('connect',()=>sk.emit('join',{cid,name:n}));
- sk.on('init',d=>{me=d.me;cars=d.cars;pl={};d.pl.forEach(p=>pl[p.id]=p);posts=d.posts;stories=d.stories;msgs=d.msgs;lp.x=me.x;lp.z=me.z;if(!ready){ready=1;build();loop()}carsU();$('#ov').style.display='none';
-  $('#hud').innerHTML=`👤 ${esc(me.name)}<br>📱 ${me.model} · ${me.gb>=1024?'1 TB':me.gb+' GB'}<br><small>WASD حرکت · Shift دویدن · کشیدن ماوس: دوربین<br>F سوار/پیاده · Space ترمز · P گوشی</small>`;
+ sk.on('init',d=>{gameClock.start=performance.now();me=d.me;pinCode=localStorage['phonePin'+cid]||me.name;cars=d.cars;pl={};d.pl.forEach(p=>pl[p.id]=p);posts=d.posts;stories=d.stories;msgs=d.msgs;lp.x=me.x;lp.z=me.z;if(!ready){ready=1;build();loop()}carsU();$('#ov').style.display='none';
+  $('#hud').innerHTML=`<span id='clockHud'>${gameTimeString()}</span><br>👤 ${esc(me.name)}<br>📱 ${me.model} · ${me.gb>=1024?'1 TB':me.gb+' GB'}<br><small>WASD حرکت · Shift دویدن · کشیدن ماوس: دوربین<br>F سوار/پیاده · Space ترمز · P گوشی</small>`;
   if(d.isNew)toast('🎁 یه ماشین هدیه گرفتی! نزدیک خودته ('+(T?'🚪':'F')+')')});
  sk.on('pl',a=>{const old=pl[me.id];pl={};a.forEach(p=>pl[p.id]=p);const n=pl[me.id];if(old&&old.car&&n&&!n.car){lp.x=n.x;lp.z=n.z;const oc=cars[old.car];if(oc){oc.v=0;oc.st=0}}rr2()});
  sk.on('cars',c=>{const mp=pl[me.id],mine=mp&&mp.car&&mp.seat==='d'?mp.car:null,o=mine&&cars[mine];if(o)Object.assign(c[mine],{x:o.x,z:o.z,r:o.r,v:o.v,st:o.st});cars=c;carsU()});
@@ -147,18 +170,30 @@ $('#bb').onpointerdown=e=>{e.preventDefault();keys[' ']=1;e.target.classList.add
 $('#br').onpointerdown=e=>{e.preventDefault();keys.shift=!keys.shift;e.target.classList.toggle('on',!!keys.shift)};
 // ---------- loop ----------
 const clk=new THREE.Clock();let nt=0;
-function drive(c,dt){const f=keys.w||keys.arrowup||jy>.3,b=keys.s||keys.arrowdown||jy<-.3;let v=c.v||0;
+function drive(c,dt){
+ const f=keys.w||keys.arrowup||jy>.3,b=keys.s||keys.arrowdown||jy<-.3;let v=Number.isFinite(c.v)?c.v:0;
  if(f)v+=(v<0?30:15)*dt;else if(b)v-=(v>0?30:11)*dt;else v-=Math.sign(v)*Math.min(Math.abs(v),5*dt);
  if(keys[' '])v-=Math.sign(v)*Math.min(Math.abs(v),32*dt);v=clamp(v,-9,38);
- const t=clamp((keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0)-jx,-1,1)*(.55-Math.min(Math.abs(v),38)/38*.3);c.st=(c.st||0)+(t-(c.st||0))*Math.min(1,dt*8);
- const nr=c.r+v*Math.tan(c.st)/2.8*dt,nx=c.x+Math.sin(nr)*v*dt,nz=c.z+Math.cos(nr)*v*dt;
- if(!hit(nx,nz,2)){c.x=nx;c.z=nz;c.r=nr}else if(!hit(nx,c.z,2)){c.x=nx;c.r=nr;v*=.92}else if(!hit(c.x,nz,2)){c.z=nz;c.r=nr;v*=.92}else v*=-.3;c.v=v}
+ const steer=clamp((keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0)-jx,-1,1);
+ const t=steer*(.55-Math.min(Math.abs(v),38)/38*.3);c.st=(c.st||0)+(t-(c.st||0))*Math.min(1,dt*8);
+ const nr=c.r+v*Math.tan(c.st)/2.8*dt,dx=Math.sin(nr)*v*dt,dz=Math.cos(nr)*v*dt;
+ // Sub-stepped movement prevents tunnelling and resolves collisions by sliding.
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.45)),sx=dx/steps,sz=dz/steps;let moved=0,blocked=false;
+ for(let i=0;i<steps;i++){
+  const nx=c.x+sx,nz=c.z+sz;
+  if(!hit(nx,nz,1.15)){c.x=nx;c.z=nz;moved++}
+  else if(!hit(nx,c.z,1.15)){c.x=nx;moved++;blocked=true}
+  else if(!hit(c.x,nz,1.15)){c.z=nz;moved++;blocked=true}
+  else{blocked=true;break}
+ }
+ c.r=nr;if(blocked&&moved===0)v=0;else if(blocked)v*=.72;c.v=v;
+}
 function walk(dt){const w=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+jy,a=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0)-jx;
  let mx=Math.sin(cy)*w+Math.cos(cy)*a,mz=Math.cos(cy)*w-Math.sin(cy)*a;const m=Math.hypot(mx,mz);let sp=0;
  if(m){sp=keys.shift?9:5;mx/=m;mz/=m;const nx=lp.x+mx*sp*dt,nz=lp.z+mz*sp*dt;if(!hit(nx,lp.z,.5))lp.x=nx;if(!hit(lp.x,nz,.5))lp.z=nz;lp.r=la(lp.r,Math.atan2(mx,mz),Math.min(1,dt*12))}lp.a=sp}
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05),mp=pl[me.id],mc=mp&&mp.car?cars[mp.car]:null;
  if(mc&&mp.seat==='d')drive(mc,dt);else if(!mc)walk(dt);
- nt+=dt;if(nt>.05){nt=0;if(mc&&mp.seat==='d')sk.volatile.emit('c1',{x:mc.x,z:mc.z,r:mc.r,v:mc.v,st:mc.st});else if(!mc)sk.volatile.emit('mv',{x:lp.x,z:lp.z,r:lp.r,a:lp.a})}
+ nt+=dt;if(nt>.05){nt=0;if(mc&&mp.seat==='d')sk.emit('c1',{x:mc.x,z:mc.z,r:mc.r,v:mc.v,st:mc.st});else if(!mc)sk.emit('mv',{x:lp.x,z:lp.z,r:lp.r,a:lp.a})}
  const k=Math.min(1,dt*10);
  for(const id in cars){const c=cars[id],m=cm[id];if(!m)continue;const mine=mp&&mp.car===id&&mp.seat==='d';
   if(mine){m.position.set(c.x,0,c.z);m.rotation.y=c.r}else{m.position.x+=(c.x-m.position.x)*k;m.position.z+=(c.z-m.position.z)*k;m.rotation.y=la(m.rotation.y,c.r,k)}
@@ -173,8 +208,14 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05
  if(mc&&!drag&&Math.abs(mc.v||0)>1&&mp.seat==='d')cy=la(cy,cm[mp.car].rotation.y,dt*2);
  const cv=cy+(selfie?Math.PI:0),d=mc?10:(selfie?4:6),hr=Math.cos(cp)*d;cam.position.set(tg.x-Math.sin(cv)*hr,Math.sin(cp)*d+1.8,tg.z-Math.cos(cv)*hr);cam.lookAt(tg.x,1.4,tg.z);
  sun.position.set(tg.x+60,100,tg.z+40);sun.target.position.copy(tg);
+ const gm=gameMinutes(),night=gm<360||gm>=1080;
+ const daylight=clamp((Math.sin((gm-360)/720*Math.PI)+.08)/1.08,0,1);
+ skyNow.copy(nightColor).lerp(dayColor,daylight);sc.background.copy(skyNow);sc.fog.color.copy(skyNow);
+ hemi.intensity=.16+daylight*.95;sun.intensity=.08+daylight*1.65;
+ streetLamps.forEach(l=>{const near=(l.light.parent.position.x-tg.x)**2+(l.light.parent.position.z-tg.z)**2<78*78;l.light.visible=night&&near;l.light.intensity=night&&near?1.65:0;l.bulb.emissiveIntensity=night?2.2:0});
+ phoneFlash.intensity=flashlightOn?4.5:0;
  const h=$('#hint');if(!mc){const n=nearCar();h.style.display=n?'block':'none';h.textContent=(T?'🚪 ':'F — ')+'سوار ماشین شو'}else{h.style.display='block';h.textContent=(T?'🚪 ':'F — ')+'پیاده شو'+(mp.seat==='p'?' (سرنشین)':'')}
- R.render(sc,cam);if(rcv)rcx.drawImage(R.domElement,0,0,rcv.width,rcv.height);if(snap){snap=0;grab()}}
+ if($('#clockHud'))$('#clockHud').textContent=gameTimeString();if($('#phoneClock'))$('#phoneClock').textContent=gameTimeString();if($('#lockClock'))$('#lockClock').textContent=gameTimeString();R.render(sc,cam);if(rcv)rcx.drawImage(R.domElement,0,0,rcv.width,rcv.height);if(snap){snap=0;grab()}}
 // ---------- phone ----------
 let snap=0,selfie=false,rcv=null,rcx=null,mr=null,rch=[],gdb=null;const cs={m:'p',rec:0,sec:0},gal={items:[],sel:null};
 function gopen(){const q=indexedDB.open('fc-gal',1);q.onupgradeneeded=()=>q.result.createObjectStore('i',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>{gdb=q.result;gdb.transaction('i').objectStore('i').getAll().onsuccess=e=>{gal.items=e.target.result.map(x=>(x.url=URL.createObjectURL(x.b),x));rr2()}}}
@@ -195,21 +236,32 @@ function camApp(){return `<div class=cc>${cs.rec?`<div class=rt>● ${cs.sec}s</
 function galApp(){const L=gal.items.slice().reverse();
  if(gal.sel!=null){const it=gal.items.find(x=>x.id===gal.sel);if(it)return `<div class=ch><span onclick="gal.sel=null;render()">‹</span> ${new Date(it.ts).toLocaleString()}</div><div class=bd style="background:#000;display:flex;align-items:center;justify-content:center;padding:0">${it.t==='p'?`<img src="${it.url}" style="width:100%">`:`<video src="${it.url}" controls playsinline autoplay loop style="width:100%"></video>`}</div><div class=in style="justify-content:space-around"><a class=btn style="text-decoration:none" href="${it.url}" download="city-${it.id}.${it.t==='p'?'jpg':(it.b.type.includes('mp4')?'mp4':'webm')}">⬇ Save</a><button class=btn style="background:#e11" onclick="gdel(${it.id})">🗑 Delete</button></div>`}
  return `<div class=ch>Photos <small style="color:#888">${L.length} items</small></div><div class=bd style="padding:2px"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">${L.map(it=>`<div onclick="gal.sel=${it.id};render()" style="aspect-ratio:1;background:#000;position:relative;overflow:hidden">${it.t==='p'?`<img src="${it.url}" style="width:100%;height:100%;object-fit:cover">`:`<video src="${it.url}#t=0.1" muted preload=metadata style="width:100%;height:100%;object-fit:cover"></video><span style="position:absolute;right:3px;bottom:2px;font-size:11px">🎬</span>`}</div>`).join('')||'<p class=mu style="grid-column:1/4;padding:30px">هنوز عکسی نگرفتی. از اپ Camera استفاده کن 📸</p>'}</div></div>`}
-const A={cam:{n:'Camera',c:'#d1d1d6',i:'📸'},gal:{n:'Photos',c:'linear-gradient(135deg,#ff9a9e,#fad0c4,#a1c4fd)',i:'🖼️'},set:{n:'Settings',c:'#8e8e93',i:'⚙️'},st:{n:'App Store',c:'#0a84ff',i:'🅰️'},se:{n:'Seek',c:'#fff',i:'🔎'},ig:{n:'Instagram',c:'linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)',i:'📷',mb:20},im:{n:'iMessage',c:'#34c759',i:'💬',mb:10}};
+const A={cam:{n:'Camera',c:'#d1d1d6',i:'📸'},gal:{n:'Photos',c:'linear-gradient(135deg,#ff9a9e,#fad0c4,#a1c4fd)',i:'🖼️'},set:{n:'Settings',c:'#8e8e93',i:'⚙️'},st:{n:'App Store',c:'#0a84ff',i:'🅰️'},se:{n:'Seek',c:'#fff',i:'🔎'},maps:{n:'Maps',c:'#34c759',i:'🗺️',mb:32},music:{n:'Music',c:'#fa2d48',i:'🎵',mb:48},notes:{n:'Notes',c:'#ffd60a',i:'📝',mb:12},weather:{n:'Weather',c:'#5ac8fa',i:'🌤️',mb:18},calc:{n:'Calculator',c:'#333',i:'🧮',mb:9},torch:{n:'Flashlight',c:'#f5f5f7',i:'🔦',mb:4},ig:{n:'Instagram',c:'linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)',i:'📷',mb:20},im:{n:'iMessage',c:'#34c759',i:'💬',mb:10}};
 const BG=['linear-gradient(135deg,#f9ce34,#ee2a7b)','linear-gradient(135deg,#00c6ff,#0072ff)','linear-gradient(135deg,#11998e,#38ef7d)','linear-gradient(135deg,#8e2de2,#4a00e0)','linear-gradient(135deg,#ff512f,#dd2476)','linear-gradient(135deg,#232526,#414345)'];
-let scr='home',ig={t:'f',s:null,c:null,bg:0,txt:'',img:null},im={c:null,add:0},busy={},sq='';
+let locked=true,pinEntry='',pinCode='',noteText=localStorage['note'+cid]||'',calcText='',radioCtx=null,radioOsc=null;let scr='home',ig={t:'f',s:null,c:null,bg:0,txt:'',img:null},im={c:null,add:0},busy={},sq='';
 const fmt=n=>String(n).replace(/(\+1)(\d{3})(\d{3})(\d{4})/,'$1 ($2) $3-$4');
 const go=k=>{if(k!=='cam'){selfie=false;if(cs.rec)stopRec()}scr=k;ig.s=null;ig.c=null;im.c=null;im.add=0;gal.sel=null;render()};
-function render(){if(!me)return;const a=document.activeElement,id=a&&a.id,v=a&&a.value,s=$('#scr');s.className=scr==='home'?'':scr==='cam'?'cm':'l';{const ph=$('#ph'),cmm=scr==='cam'&&ph.classList.contains('on');ph.classList.toggle('cam',cmm);document.body.classList.toggle('camm',cmm)}
- const b={home,set:settings,st:store,se:search,ig:igApp,im:imApp,cam:camApp,gal:galApp}[scr]();
- s.innerHTML=scr==='cam'?b:`<div class=di></div><div class=sb><span>9:41</span><span>5G 🔋 <b onclick="tph()" style="cursor:pointer;margin-left:6px">✕</b></span></div>${b}<div class=hm onclick="go('home')"><i></i></div>`;
+function render(){if(!me)return;const a=document.activeElement,id=a&&a.id,v=a&&a.value,s=$('#scr');s.className=locked?'lock':scr==='home'?'':scr==='cam'?'cm':'l';{const ph=$('#ph'),cmm=!locked&&scr==='cam'&&ph.classList.contains('on');ph.classList.toggle('cam',cmm);document.body.classList.toggle('camm',cmm)}
+ const b=locked?lockScreen():{home,set:settings,st:store,se:search,ig:igApp,im:imApp,cam:camApp,gal:galApp,maps:mapsApp,music:musicApp,notes:notesApp,weather:weatherApp,calc:calcApp,torch:torchApp}[scr]();
+ s.innerHTML=locked?b:scr==='cam'?b:`<div class=di></div><div class=sb><span id='phoneClock'>${gameTimeString()}</span><span>5G 🔋 <b onclick="tph()" style="cursor:pointer;margin-left:6px">✕</b></span></div>${b}<div class=hm onclick="go('home')"><i></i></div>`;
  if(id){const e=document.getElementById(id);if(e&&'value'in e&&e.type!=='file'){e.value=v;e.focus()}}const c=$('#cb');if(c)c.scrollTop=1e9}
-function setPh(v){$('#ph').classList.toggle('on',v);if(v)render();else{if(cs.rec)stopRec();$('#ph').classList.remove('cam');document.body.classList.remove('camm')}if(me&&pl[me.id])pl[me.id].ph=v;sk&&sk.emit('ph',v)}
+function lockScreen(){return `<div class="lockscreen"><div class="locktop"><span>●●● 5G</span><span>🔋 <b onclick="tph()" style="cursor:pointer;margin-left:8px">✕</b></span></div><div class="lockdate">شهر آزاد · ${gameMinutes()<360||gameMinutes()>=1080?'شب':'روز'}</div><div class="locktime" id="lockClock">${gameTimeString()}</div><div class="lockhint">برای باز کردن قفل، رمز گوشی را وارد کن</div><input id="pinInput" type="password" inputmode="text" autocomplete="off" placeholder="رمز گوشی" value="${esc(pinEntry)}" oninput="pinEntry=this.value" onkeydown="if(event.key==='Enter')unlockPhone()"><button class="btn" onclick="unlockPhone()">باز کردن قفل</button><div class="lockfoot">🔒  ${esc(me.name)}</div></div>`}
+function unlockPhone(){const e=$('#pinInput');if(e)pinEntry=e.value;if(pinEntry===pinCode){locked=false;pinEntry='';scr='home';render()}else{toast('رمز گوشی اشتباهه');pinEntry='';render()}}
+function setPh(v){$('#ph').classList.toggle('on',v);if(v){locked=true;pinEntry='';render()}else{if(cs.rec)stopRec();$('#ph').classList.remove('cam');document.body.classList.remove('camm')}if(me&&pl[me.id])pl[me.id].ph=v;sk&&sk.emit('ph',v)}
 const tph=()=>setPh(!$('#ph').classList.contains('on'));
 function home(){return `<div class=gr>${['set','st','se','cam','gal',...me.apps].map(k=>`<div onclick="go('${k}')"><div class=ic style="background:${A[k].c}">${A[k].i}</div>${A[k].n}</div>`).join('')}</div>`}
-function settings(){const used=15.8+me.apps.reduce((s,k)=>s+A[k].mb,0)/1024+gal.items.reduce((q,x)=>q+x.b.size,0)/1e9;return `<div class=bd><h2>Settings</h2><div class=card>Name<b>${esc(me.name)}</b></div><div class=card>Model Name<b>${me.model}</b></div><div class=card>Capacity<b>${me.gb>=1024?'1 TB':me.gb+' GB'}</b></div><div class=card>iOS Version<b>26.1</b></div><div class=card style="display:block">Storage — ${used.toFixed(2)} GB of ${me.gb>=1024?'1 TB':me.gb+' GB'}<div class=bar><i style="width:${used/me.gb*100}%"></i></div></div><h3>Apps</h3>${me.apps.map(k=>`<div class=card>${A[k].i} ${A[k].n}<span>${A[k].mb} MB</span></div>`).join('')||'<p class=mu>—</p>'}</div>`}
-function store(){return `<div class=bd><h2>App Store</h2>${['ig','im'].map(k=>`<div class=card><span style="display:flex;gap:10px;align-items:center"><span class=ic style="background:${A[k].c};margin:0;width:44px;height:44px">${A[k].i}</span><span><b>${A[k].n}</b><br><small>${A[k].mb} MB</small></span></span>${me.apps.includes(k)?`<button class=btn onclick="go('${k}')">OPEN</button>`:busy[k]?'<small>Downloading…</small>':`<button class=btn onclick="getApp('${k}')">GET</button>`}</div>`).join('')}</div>`}
-function getApp(k){busy[k]=1;render();setTimeout(()=>{me.apps.push(k);sk.emit('app',k);delete busy[k];render()},1800)}
+function settings(){const used=15.8+me.apps.reduce((s,k)=>s+A[k].mb,0)/1024+gal.items.reduce((q,x)=>q+x.b.size,0)/1e9;return `<div class=bd><h2>Settings</h2><div class=card>Name<b>${esc(me.name)}</b></div><div class=card style='display:block'>Phone Passcode<input class=t id=newPin type=password placeholder='رمز جدید را وارد کن' style='width:100%;margin-top:8px'><button class=btn onclick='changePin()' style='margin-top:8px'>ذخیره رمز جدید</button><small style='display:block;color:#777;margin-top:6px'>رمز اولیه گوشی نام کاربری توست: ${esc(me.name)}</small></div><div class=card>Model Name<b>${me.model}</b></div><div class=card>Capacity<b>${me.gb>=1024?'1 TB':me.gb+' GB'}</b></div><div class=card>iOS Version<b>26.1</b></div><div class=card style="display:block">Storage — ${used.toFixed(2)} GB of ${me.gb>=1024?'1 TB':me.gb+' GB'}<div class=bar><i style="width:${used/me.gb*100}%"></i></div></div><h3>Apps</h3>${me.apps.map(k=>`<div class=card>${A[k].i} ${A[k].n}<span>${A[k].mb} MB</span></div>`).join('')||'<p class=mu>—</p>'}</div>`}
+function store(){return `<div class=bd><h2>App Store</h2>${['maps','music','notes','weather','calc','torch','ig','im'].map(k=>`<div class=card><span style="display:flex;gap:10px;align-items:center"><span class=ic style="background:${A[k].c};margin:0;width:44px;height:44px">${A[k].i}</span><span><b>${A[k].n}</b><br><small>${A[k].mb} MB</small></span></span>${me.apps.includes(k)?`<button class=btn onclick="go('${k}')">OPEN</button>`:busy[k]?'<small>Downloading…</small>':`<button class=btn onclick="getApp('${k}')">GET</button>`}</div>`).join('')}</div>`}
+function getApp(k){busy[k]=1;render();setTimeout(()=>{if(!me.apps.includes(k)){me.apps.push(k);sk.emit('app',k)}delete busy[k];render()},1800)}
+function changePin(){const v=$('#newPin').value.trim();if(!v)return toast('رمز جدید را وارد کن');if(v.length>24)return toast('رمز حداکثر ۲۴ کاراکتر باشد');pinCode=v;localStorage['phonePin'+cid]=v;toast('رمز گوشی تغییر کرد');$('#newPin').value=''}
+function mapsApp(){const nearby=Object.values(pl).filter(p=>p.on&&p.id!==me.id).slice(0,8);return `<div class=bd><h2>🗺️ Maps</h2><div class=card style='display:block'>موقعیت فعلی تو<br><b>X: ${lp.x.toFixed(1)} · Z: ${lp.z.toFixed(1)}</b></div><p class=mu>نقشه شهر آزاد · خیابان‌ها در شبکه ۶۰ متری</p><h3>بازیکن‌های آنلاین</h3>${nearby.map(p=>`<div class=card>${esc(p.name)} <small>${p.x.toFixed(0)}, ${p.z.toFixed(0)}</small></div>`).join('')||'<p class=mu>بازیکن دیگری آنلاین نیست</p>'}</div>`}
+function musicApp(){return `<div class=bd style='text-align:center;padding-top:45px'><div style='font-size:76px'>🎧</div><h2>City Radio</h2><p class=mu>موسیقی آرام داخل شهر</p><div class=card style='display:block;margin:28px 0'>${radioOsc?'در حال پخش':'متوقف'}</div><button class=btn onclick='toggleRadio()'>${radioOsc?'⏸ توقف':'▶ پخش رادیو'}</button></div>`}
+function toggleRadio(){try{if(radioOsc){radioOsc.stop();radioOsc=null;render();return}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return toast('پخش صدا پشتیبانی نمی‌شود');radioCtx=radioCtx||new AC();radioCtx.resume();radioOsc=radioCtx.createOscillator();const gain=radioCtx.createGain();radioOsc.type='sine';radioOsc.frequency.value=220;gain.gain.value=.025;radioOsc.connect(gain);gain.connect(radioCtx.destination);radioOsc.start();radioOsc.onended=()=>{radioOsc=null};render()}catch(e){toast('پخش رادیو در دسترس نیست')}}
+function notesApp(){return `<div class=bd><h2>📝 Notes</h2><textarea id=noteArea rows=12 style='width:100%;box-sizing:border-box;border:0;background:#fff9c4;border-radius:10px;padding:12px;font:inherit' placeholder='یادداشتت را بنویس…' oninput="noteText=this.value;localStorage['note'+cid]=noteText">${esc(noteText)}</textarea><button class=btn onclick="localStorage['note'+cid]=noteText;toast('یادداشت ذخیره شد')">ذخیره یادداشت</button></div>`}
+function weatherApp(){const night=gameMinutes()<360||gameMinutes()>=1080;return `<div class=bd style='text-align:center;padding-top:35px'><h2>Weather</h2><div style='font-size:82px'>${night?'🌙':'☀️'}</div><h2>${night?'شب صاف':'آفتابی'}</h2><div style='font-size:36px'>${night?'۱۸°':'۲۶°'}</div><p class=mu>وضعیت آب‌وهوای شهر آزاد</p></div>`}
+function calcApp(){return `<div class=bd><h2>🧮 Calculator</h2><input class=t id=calcDisplay readonly value="${esc(calcText)}" style='width:100%;text-align:right;font-size:24px!important;margin:12px 0'><div style='display:grid;grid-template-columns:repeat(4,1fr);gap:7px'>${['7','8','9','÷','4','5','6','×','1','2','3','−','0','.','=','+','C'].map(k=>`<button class=btn style='padding:14px 4px;font-size:18px' onclick="calcPress('${k}')">${k}</button>`).join('')}</div></div>`}
+function calcPress(k){if(k==='C')calcText='';else if(k==='='){try{const e=calcText.replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-');if(!/^[0-9+*/(). -]+$/.test(e))throw 0;calcText=String(Function('return ('+e+')')())}catch(e){calcText='خطا'}}else calcText+=k;render()}
+function torchApp(){return `<div class=bd style='text-align:center;padding-top:55px'><div style='font-size:80px'>🔦</div><h2>Flashlight</h2><p class=mu>چراغ‌قوه گوشی</p><button class=btn style='font-size:18px;padding:14px 28px;background:${flashlightOn?'#ff9f0a':'#0a84ff'}' onclick='flashlightOn=!flashlightOn;render()'>${flashlightOn?'خاموش کردن':'روشن کردن'}</button></div>`}
 function sres(){const q=sq.trim().toLowerCase();if(!q)return '<p class=mu dir=auto>دنبال بازیکن، پست یا اپ بگرد</p>';let h='';
  Object.values(pl).filter(p=>p.name.toLowerCase().includes(q)).forEach(p=>h+=`<div class=ul><u>${esc(p.name[0])}</u>${esc(p.name)} ${p.on?'🟢':''}</div>`);
  posts.filter(p=>p.text.toLowerCase().includes(q)).forEach(p=>h+=`<div class=card dir=auto>📷 <b>${esc(p.by)}</b>: ${esc(p.text)}</div>`);
