@@ -67,6 +67,7 @@ let cid=localStorage.cid||(localStorage.cid=Math.random().toString(36).slice(2)+
 let sk,me,cars={},cm={},pl={},pm={},posts=[],stories=[],msgs=[],ready=0,boxes=[],properties=[],hotelInfo={x:150,z:-150},currentHomeId=null,policeMesh=null,angryOwner=null,wantedUntil=0,policeCaughtSent=false,ct=JSON.parse(localStorage['ct'+cid]||'{}');
 let treeTemplate=null,treeSpots=[],phoneTemplates={},firstPerson=false,radioOn=true,radioStation=0;let jx=0,jy=0;const lp={x:0,z:0,r:0,a:0};let cy=0,cp=.28,drag=0,keys={};
 $('#nm').value=localStorage.nm||'';
+window.addEventListener('error',e=>{console.error('Free City startup/runtime error:',e.error||e.message);const ov=$('#ov');if(ov&&ov.style.display!=='none'){const p=document.getElementById('startupError')||document.createElement('p');p.id='startupError';p.style.cssText='max-width:85vw;text-align:center;color:#fff;background:#8b1e1e;padding:10px;border-radius:10px;font-size:13px';p.textContent='خطا در بارگذاری بازی: '+(e.message||'خطای ناشناخته')+' — صفحه را تازه‌سازی کن.';ov.appendChild(p)}});
 function toast(t){const e=$('#tt');e.textContent=t;e.style.display='block';clearTimeout(e.h);e.h=setTimeout(()=>e.style.display='none',3500)}
 // ---------- THREE ----------
 const T='ontouchstart' in window||navigator.maxTouchPoints>0;const R=new THREE.WebGLRenderer({antialias:!T,powerPreference:"high-performance"});R.setSize(innerWidth,innerHeight);R.setPixelRatio(T?Math.min(devicePixelRatio,1.25):Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(R.domElement);
@@ -84,12 +85,54 @@ const add=(g,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,
 if(THREE.GLTFLoader){new THREE.GLTFLoader().load('/models/iranian_zamyad.glb',g=>{zamyadTemplate=g.scene;zamyadTemplate.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});if(ready)replaceCarVisuals()},undefined,e=>console.warn('Zamyad model load failed; fallback vehicle will be used',e));}
 if(THREE.GLTFLoader){
  const loader=new THREE.GLTFLoader();
- loader.load('/models/tree_low_poly_lowpoly.glb',g=>{treeTemplate=g.scene;treeTemplate.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placeTreeModels()});
- loader.load('/models/iphone_17_pro.glb',g=>{phoneTemplates.iphone=g.scene;phoneTemplates.iphone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placePhoneModels()});
- loader.load('/models/samsung_s26_ultra.glb',g=>{phoneTemplates.samsung=g.scene;phoneTemplates.samsung.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placePhoneModels()});
+ loader.load('/models/tree_low_poly_lowpoly.glb',g=>{treeTemplate=g.scene;treeTemplate.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});if(ready)placeTreeModels()},undefined,e=>console.warn('Tree model failed; built-in trees remain visible',e));
+ loader.load('/models/iphone_17_pro.glb',g=>{phoneTemplates.iphone=g.scene;phoneTemplates.iphone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placePhoneModels()},undefined,e=>console.warn('iPhone model unavailable',e));
+ loader.load('/models/samsung_s26_ultra.glb',g=>{phoneTemplates.samsung=g.scene;phoneTemplates.samsung.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placePhoneModels()},undefined,e=>console.warn('Samsung model unavailable',e));
 }
 const streetLamps=[];let flashlightOn=false,phoneFlash=null,zamyadTemplate=null;let seed=11;
 function zamyadVisual(){if(!zamyadTemplate)return null;const g=zamyadTemplate.clone(true);return g}const rr=()=>(seed=seed*16807%2147483647)/2147483647;
+
+// Safe GLB placement helpers. These were missing in V7 and could throw
+// during build() when the tree GLB had finished loading before the player joined.
+let placedTreeGroups=[],placedPhoneGroups=[];
+function normalizedClone(template,targetHeight){
+ if(!template)return null;
+ const g=template.clone(true);
+ g.updateMatrixWorld(true);
+ const b=new THREE.Box3().setFromObject(g),size=b.getSize(new THREE.Vector3());
+ const h=Math.max(size.y,.001);
+ g.scale.multiplyScalar(targetHeight/h);
+ g.updateMatrixWorld(true);
+ const bb=new THREE.Box3().setFromObject(g),center=bb.getCenter(new THREE.Vector3());
+ g.position.set(-center.x,-bb.min.y,-center.z);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ return g;
+}
+function placeTreeModels(){
+ if(!treeTemplate||!treeSpots.length)return;
+ placedTreeGroups.forEach(o=>sc.remove(o));placedTreeGroups=[];
+ // A representative set keeps the scene light on mobile devices.
+ const step=Math.max(1,Math.ceil(treeSpots.length/110));
+ for(let i=0;i<treeSpots.length;i+=step){
+  const p=treeSpots[i],g=normalizedClone(treeTemplate,5.2*p[2]);
+  if(!g)continue;
+  g.position.x=p[0];g.position.z=p[1];sc.add(g);placedTreeGroups.push(g);
+ }
+}
+function placePhoneModels(){
+ if(!sc)return;
+ placedPhoneGroups.forEach(o=>sc.remove(o));placedPhoneGroups=[];
+ const displays=[
+  [134,134,'iphone'],[136,134,'samsung'],[138,134,'iphone'],
+  [140,134,'samsung'],[142,134,'iphone']
+ ];
+ displays.forEach(([x,z,type])=>{
+  const g=normalizedClone(phoneTemplates[type],.95);
+  if(!g)return;
+  g.position.set(x,1.15,z);g.rotation.y=Math.PI;sc.add(g);placedPhoneGroups.push(g);
+ });
+}
+
 function build(){
  const g=add(new THREE.PlaneGeometry(900,900),M(0x6fa05a),0,0,0,1,1,1);g.rotation.x=-Math.PI/2;g.castShadow=false;sc.add(g);
  const rc=document.createElement('canvas');rc.width=rc.height=64;let x=rc.getContext('2d');x.fillStyle='#33353a';x.fillRect(0,0,64,64);for(let i=0;i<300;i++){x.fillStyle=`rgba(${rr()*255|0},${rr()*255|0},${rr()*255|0},.05)`;x.fillRect(rr()*64,rr()*64,2,2)}x.fillStyle='#ddd';x.fillRect(2,0,2,64);x.fillRect(60,0,2,64);x.fillStyle='#f2c230';x.fillRect(31,6,3,32);
