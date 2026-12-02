@@ -55,9 +55,13 @@ canvas{touch-action:none}#scr input,#scr textarea{font-size:16px!important;-webk
 .sh{width:70px;height:70px;border-radius:50%;background:#fff;border:5px solid #0006;box-shadow:0 0 0 3px #fff;cursor:pointer;box-sizing:border-box}.sh.v{background:#e11}.sh.rec{border-radius:14px;width:46px;height:46px;margin:12px 0}
 .md{display:flex;flex-direction:column;gap:8px;font-size:11px;font-weight:700;background:#0007;padding:8px 10px;border-radius:14px;color:#fff}.md span{opacity:.6;cursor:pointer}.md .on{opacity:1;color:#ffd60a}
 .rt{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#e11;padding:4px 14px;border-radius:12px;font-weight:700;color:#fff}
+
+#fsBtn{display:none;position:fixed;top:254px;right:10px;z-index:7;border:1px solid #ffffff66;border-radius:12px;padding:9px 13px;background:#101820dd;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+@media(pointer:coarse),(max-width:700px){#fsBtn{display:block;top:calc(254px + env(safe-area-inset-top));right:8px}}
+:fullscreen{background:#000}
 </style></head><body>
 <div id="ov"><h1>🏙️ شهر آزاد</h1><input id="nm" maxlength="14" placeholder="اسمت رو بنویس"><button onclick="start()">ورود به بازی</button></div>
-<div id="hud"></div><button id="viewBtn" onclick="toggleCameraMode()">🎥 نمای اول‌شخص</button><div id="carHud">D · CITY FM</div><canvas id="minimap" width="308" height="308"></canvas><div id="econ">💵 $100 · 🍔 100%</div><div id="jobbox">💼 برای شروع شیفت وارد محل کار شو<br>☕ کافه · 🍔 رستوران · 📱 موبایل · 👕 لباس</div><div id="bizPanel"><div id="bizContent"></div></div><div id="hint"></div><div id="tt"></div><div id="ph"><div id="scr"></div></div><div id="tc" style="display:none"><div id="js"><i id="jk"></i></div><div id="bt"><b id="bf">🚪</b><b id="bp">📱</b><b id="bb">🛑</b><b id="br">🏃</b><b id="be" onclick="interact()">🚪</b><b id="bg" onclick="attackNPC('punch')">👊</b><b id="bk" onclick="attackNPC('kick')">🦵</b><b id="bx" onclick="exitHome()">↗</b></div></div>
+<div id="hud"></div><button id="viewBtn" onclick="toggleCameraMode()">🎥 نمای اول‌شخص</button><button id="fsBtn" type="button" onclick="toggleFullscreen()">⛶ تمام‌صفحه</button><div id="carHud">D · CITY FM</div><canvas id="minimap" width="308" height="308"></canvas><div id="econ">💵 $100 · 🍔 100%</div><div id="jobbox">💼 برای شروع شیفت وارد محل کار شو<br>☕ کافه · 🍔 رستوران · 📱 موبایل · 👕 لباس</div><div id="bizPanel"><div id="bizContent"></div></div><div id="hint"></div><div id="tt"></div><div id="ph"><div id="scr"></div></div><div id="tc" style="display:none"><div id="js"><i id="jk"></i></div><div id="bt"><b id="bf">🚪</b><b id="bp">📱</b><b id="bb">🛑</b><b id="br">🏃</b><b id="be" onclick="interact()">🚪</b><b id="bg" onclick="attackNPC('punch')">👊</b><b id="bk" onclick="attackNPC('kick')">🦵</b><b id="bx" onclick="exitHome()">↗</b></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script><script src="/socket.io/socket.io.js"></script>
 <script>
@@ -70,7 +74,7 @@ $('#nm').value=localStorage.nm||'';
 window.addEventListener('error',e=>{console.error('Free City startup/runtime error:',e.error||e.message);const ov=$('#ov');if(ov&&ov.style.display!=='none'){const p=document.getElementById('startupError')||document.createElement('p');p.id='startupError';p.style.cssText='max-width:85vw;text-align:center;color:#fff;background:#8b1e1e;padding:10px;border-radius:10px;font-size:13px';p.textContent='خطا در بارگذاری بازی: '+(e.message||'خطای ناشناخته')+' — صفحه را تازه‌سازی کن.';ov.appendChild(p)}});
 function toast(t){const e=$('#tt');e.textContent=t;e.style.display='block';clearTimeout(e.h);e.h=setTimeout(()=>e.style.display='none',3500)}
 // ---------- THREE ----------
-const T='ontouchstart' in window||navigator.maxTouchPoints>0;const R=new THREE.WebGLRenderer({antialias:!T,powerPreference:"high-performance"});R.setSize(innerWidth,innerHeight);R.setPixelRatio(T?Math.min(devicePixelRatio,1.25):Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(R.domElement);
+const T='ontouchstart' in window||navigator.maxTouchPoints>0;const mobileLow=T&&(navigator.deviceMemory||4)<=6;const R=new THREE.WebGLRenderer({antialias:!T,powerPreference:T?"low-power":"high-performance"});R.setSize(innerWidth,innerHeight);R.setPixelRatio(T?Math.min(devicePixelRatio,mobileLow?.9:1.05):Math.min(devicePixelRatio,2));R.shadowMap.enabled=!T;R.toneMapping=THREE.ACESFilmicToneMapping;R.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(R.domElement);
 const sc=new THREE.Scene();sc.background=new THREE.Color(0x9fd3f5);sc.fog=new THREE.Fog(0x9fd3f5,T?60:90,T?230:340);
 const gameClock={start:performance.now(),base:8*60};
 function gameMinutes(){return (gameClock.base+(performance.now()-gameClock.start)/1000*2)%1440}
@@ -112,7 +116,7 @@ function placeTreeModels(){
  if(!treeTemplate||!treeSpots.length)return;
  placedTreeGroups.forEach(o=>sc.remove(o));placedTreeGroups=[];
  // A representative set keeps the scene light on mobile devices.
- const step=Math.max(1,Math.ceil(treeSpots.length/110));
+ const treeBudget=T?55:110;const step=Math.max(1,Math.ceil(treeSpots.length/treeBudget));
  for(let i=0;i<treeSpots.length;i+=step){
   const p=treeSpots[i],g=normalizedClone(treeTemplate,5.2*p[2]);
   if(!g)continue;
@@ -436,7 +440,7 @@ function drive(c,dt){
 function walk(dt){const w=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+jy,a=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0)-jx;
  let mx=Math.sin(cy)*w+Math.cos(cy)*a,mz=Math.cos(cy)*w-Math.sin(cy)*a;const m=Math.hypot(mx,mz);let sp=0;
  if(m){sp=(keys.shift?9:5)*((me&&me.hunger<20)?.68:1);mx/=m;mz/=m;const nx=lp.x+mx*sp*dt,nz=lp.z+mz*sp*dt;if(!hit(nx,lp.z,.5))lp.x=nx;if(!hit(lp.x,nz,.5))lp.z=nz;lp.r=la(lp.r,Math.atan2(mx,mz),Math.min(1,dt*12))}lp.a=sp}
-function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05),mp=pl[me.id],mc=mp&&mp.car?cars[mp.car]:null;
+let lastFrameAt=0,miniMapElapsed=0;const targetFrameMs=T?1000/30:0;function loop(){requestAnimationFrame(loop);const frameNow=performance.now();if(T&&frameNow-lastFrameAt<targetFrameMs-1)return;lastFrameAt=frameNow;const dt=Math.min(clk.getDelta(),.05),mp=pl[me.id],mc=mp&&mp.car?cars[mp.car]:null;
  if(!mc)walk(dt);
  nt+=dt;if(nt>.05){nt=0;if(mc&&mp.seat==='d'){
   const f=!!(keys.w||keys.arrowup||jy>.3),b=!!(keys.s||keys.arrowdown||jy<-.3);
@@ -560,4 +564,33 @@ function imApp(){if(im.add)return `<div class=ch><span onclick="im.add=0;render(
  const s=new Set([...Object.keys(ct),...msgs.filter(m=>m.k==='im').map(m=>m.from===me.num?m.to:m.from)]);nl=[...s];
  return `<div class=ch style="display:flex;justify-content:space-between">Messages<b style="color:#0a84ff;cursor:pointer" onclick="im.add=1;render()">＋ Add</b></div><div class=bd><div class=card style="display:block">شماره شما<br><b>${fmt(me.num)}</b></div>${nl.map((n,i)=>`<div class=ul onclick="im.c=nl[${i}];render()"><u>${esc((ct[n]||'#')[0])}</u><span>${esc(ct[n]||fmt(n))}<br><small style="color:#888">${fmt(n)}</small></span></div>`).join('')||'<p class=mu>با Add یه شماره اضافه کن</p>'}</div>`}
 function addC(){const n=$('#cu').value.replace(/[^\d+]/g,''),nm=$('#cn').value.trim();sk.emit('lookup',n,r=>{if(!r)return toast('این شماره پیدا نشد');if(n===me.num)return toast('این شماره خودته 😄');ct[n]=nm||r.name;localStorage['ct'+cid]=JSON.stringify(ct);im.add=0;im.c=n;render()})}
+
+async function toggleFullscreen(){
+ const root=document.documentElement;
+ const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
+ try{
+  if(active){
+   if(document.exitFullscreen) await document.exitFullscreen();
+   else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }else{
+   const request=root.requestFullscreen||root.webkitRequestFullscreen;
+   if(request){await request.call(root);return}
+   // iOS Safari does not expose general-element fullscreen. The game already
+   // uses a full-viewport layout; explain the supported install-to-home-screen mode.
+   if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){
+    toast('برای تمام‌صفحه واقعی در Safari: Share را بزن و Add to Home Screen را انتخاب کن؛ سپس بازی را از آیکن باز کن.');
+   }else{
+    toast('مرورگر شما حالت تمام‌صفحه را پشتیبانی نمی‌کند. از منوی مرورگر گزینه Full screen را انتخاب کن.');
+   }
+  }
+ }catch(err){console.warn('Fullscreen request failed:',err);toast('مرورگر اجازه تمام‌صفحه نداد؛ یک‌بار دیگر دکمه را بزن.')}
+}
+function syncFullscreenButton(){
+ const b=document.getElementById('fsBtn');if(!b)return;
+ const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
+ b.textContent=active?'⤢ خروج از تمام‌صفحه':'⛶ تمام‌صفحه';
+}
+document.addEventListener('fullscreenchange',syncFullscreenButton);
+document.addEventListener('webkitfullscreenchange',syncFullscreenButton);
+
 </script></body></html>
