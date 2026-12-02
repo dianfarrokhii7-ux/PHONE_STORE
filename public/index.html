@@ -35,7 +35,7 @@ canvas{touch-action:none}#scr input,#scr textarea{font-size:16px!important;-webk
 #js{pointer-events:auto;touch-action:none;position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:#fff3;border:2px solid #fff6}
 #jk{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffb}
 #bt{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,64px);gap:12px;pointer-events:auto}
-#bt b{width:64px;height:64px;border-radius:50%;background:#0007;border:2px solid #fff6;display:flex;align-items:center;justify-content:center;font-size:26px;touch-action:none}#bt b.on{background:#ffb703bb}
+#bt b{cursor:pointer;width:64px;height:64px;border-radius:50%;background:#0007;border:2px solid #fff6;display:flex;align-items:center;justify-content:center;font-size:26px;touch-action:none}#bt b.on{background:#ffb703bb}
 #ph.on ~ #tc{display:none!important}
 @media(pointer:coarse),(max-width:700px){#ph{left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 12px));height:min(640px,calc(100dvh - 12px));bottom:-120vh}#ph.on{bottom:6px}
 #hud{font-size:11px;padding:5px 9px;top:calc(8px + env(safe-area-inset-top));right:8px}#hud small{display:none}#hint{bottom:auto;top:70px}}
@@ -53,7 +53,7 @@ let jx=0,jy=0;const lp={x:0,z:0,r:0,a:0};let cy=0,cp=.28,drag=0,keys={};
 $('#nm').value=localStorage.nm||'';
 function toast(t){const e=$('#tt');e.textContent=t;e.style.display='block';clearTimeout(e.h);e.h=setTimeout(()=>e.style.display='none',3500)}
 // ---------- THREE ----------
-const T=matchMedia("(pointer:coarse)").matches;const R=new THREE.WebGLRenderer({antialias:!T,powerPreference:"high-performance"});R.setSize(innerWidth,innerHeight);R.setPixelRatio(T?Math.min(devicePixelRatio,1.25):Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(R.domElement);
+const T='ontouchstart' in window||navigator.maxTouchPoints>0;const R=new THREE.WebGLRenderer({antialias:!T,powerPreference:"high-performance"});R.setSize(innerWidth,innerHeight);R.setPixelRatio(T?Math.min(devicePixelRatio,1.25):Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(R.domElement);
 const sc=new THREE.Scene();sc.background=new THREE.Color(0x9fd3f5);sc.fog=new THREE.Fog(0x9fd3f5,T?60:90,T?230:340);
 const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.2,T?360:700);
 sc.add(new THREE.HemisphereLight(0xdcefff,0x5a6b4a,1));
@@ -85,7 +85,7 @@ function human(name){let h=0;for(const c of name)h=h*31+c.charCodeAt(0);const g=
  g.add(add(BX,sh,0,1.15,0,.5,.7,.28),add(sp,sk,0,1.72,0,1,1.1,1),add(sp,M(0x222222),0,1.8,-.03,1.05,.7,1.05));
  g.add(add(BX,M(0x111111),-.07,1.74,.19,.05,.05,.03),add(BX,M(0x111111),.07,1.74,.19,.05,.05,.03));
  const lim=(m,x,y,w,hh,end)=>{const p=new THREE.Group();p.position.set(x,y,0);p.add(add(BX,m,0,-hh/2,0,w,hh,w),add(BX,end,0,-hh+.05,0,w*1.05,.12,w*1.2));g.add(p);return p};
- g.arms=[lim(sh,-.34,1.46,.16,.62,sk),lim(sh,.34,1.46,.16,.62,sk)];g.legs=[lim(pn,-.14,.8,.2,.8,M(0xeeeeee)),lim(pn,.14,.8,.2,.8,M(0xeeeeee))];g.add(label(name));return g}
+ g.arms=[lim(sh,-.34,1.46,.16,.62,sk),lim(sh,.34,1.46,.16,.62,sk)];g.legs=[lim(pn,-.14,.8,.2,.8,M(0xeeeeee)),lim(pn,.14,.8,.2,.8,M(0xeeeeee))];const ph=new THREE.Group();ph.add(add(BX,M(0x15151a,{metalness:.7,roughness:.25}),0,0,0,.1,.012,.2),add(BX,M(0x7fb0ff,{emissive:0x4a8cff,emissiveIntensity:1.3}),0,.007,0,.085,.004,.18));ph.position.set(0,-.62,0);ph.visible=false;g.arms[1].add(ph);g.phone=ph;g.add(label(name));return g}
 function carMesh(col){const g=new THREE.Group(),paint=M(col,{metalness:.5,roughness:.25}),glass=M(0x203040,{metalness:.8,roughness:.05,transparent:true,opacity:.5}),blk=M(0x111111),lt=M(0xfff6c8,{emissive:0xffe9a0,emissiveIntensity:1.6}),rd=M(0xaa0000,{emissive:0xff0000,emissiveIntensity:1});
  g.add(add(BX,paint,0,.62,0,1.9,.5,4.4),add(BX,paint,0,.95,1.55,1.85,.12,1.2),add(BX,glass,0,1.12,-.3,1.7,.5,2.2),add(BX,paint,0,1.4,-.3,1.75,.07,2),add(BX,blk,0,.42,2.2,1.9,.22,.15),add(BX,blk,0,.42,-2.2,1.9,.22,.15),
   add(BX,lt,.65,.72,2.2,.45,.14,.05),add(BX,lt,-.65,.72,2.2,.45,.14,.05),add(BX,rd,.65,.75,-2.2,.5,.14,.05),add(BX,rd,-.65,.75,-2.2,.5,.14,.05),add(BX,M(0x222222),.45,.78,-.1,.5,.4,.5),add(BX,M(0x222222),-.45,.78,-.1,.5,.4,.5),add(BX,paint,1,1.0,.8,.14,.1,.2),add(BX,paint,-1,1.0,.8,.14,.1,.2));
@@ -93,7 +93,7 @@ function carMesh(col){const g=new THREE.Group(),paint=M(col,{metalness:.5,roughn
  [[1,1.4],[-1,1.4],[1,-1.4],[-1,-1.4]].forEach(([sx,z],i)=>{const pv=new THREE.Group();pv.position.set(sx*.98,.38,z);const sp=new THREE.Group(),t=add(new THREE.CylinderGeometry(.38,.38,.28,20),tire,0,0,0,1,1,1),r=add(new THREE.CylinderGeometry(.22,.22,.3,10),rim,0,0,0,1,1,1);t.rotation.z=r.rotation.z=Math.PI/2;sp.add(t,r);pv.add(sp);g.add(pv);g.sp.push(sp);if(z>0)g.fw.push(pv)});return g}
 const hit=(x,z,r)=>Math.abs(x)>235||Math.abs(z)>235||boxes.some(b=>Math.abs(x-b.x)<b.hw+r&&Math.abs(z-b.z)<b.hd+r);
 // ---------- network ----------
-function start(){const n=$('#nm').value.trim()||'Player';localStorage.nm=n;sk=io();
+function start(){document.activeElement&&document.activeElement.blur();const n=$('#nm').value.trim()||'Player';localStorage.nm=n;sk=io();
  sk.on('connect',()=>sk.emit('join',{cid,name:n}));
  sk.on('init',d=>{me=d.me;cars=d.cars;pl={};d.pl.forEach(p=>pl[p.id]=p);posts=d.posts;stories=d.stories;msgs=d.msgs;lp.x=me.x;lp.z=me.z;if(!ready){ready=1;build();loop()}carsU();$('#ov').style.display='none';
   $('#hud').innerHTML=`👤 ${esc(me.name)}<br>📱 ${me.model} · ${me.gb>=1024?'1 TB':me.gb+' GB'}<br><small>WASD حرکت · Shift دویدن · کشیدن ماوس: دوربین<br>F سوار/پیاده · Space ترمز · P گوشی</small>`;
@@ -102,16 +102,17 @@ function start(){const n=$('#nm').value.trim()||'Player';localStorage.nm=n;sk=io
  sk.on('cars',c=>{cars=c;carsU()});
  sk.on('mv',d=>{const p=pl[d.id];if(p)Object.assign(p,d)});
  sk.on('c1',d=>{const c=cars[d.id];if(c)Object.assign(c,d)});
- sk.on('posts',p=>{posts=p;rr2()});sk.on('stories',p=>{stories=p;rr2()});
+ sk.on('ph',d=>{const p=pl[d.id];if(p)p.ph=d.v});sk.on('posts',p=>{posts=p;rr2()});sk.on('stories',p=>{stories=p;rr2()});
  sk.on('msg',m=>{msgs.push(m);const my=m.k==='ig'?me.name:me.num;if(m.from!==my)toast('📩 پیام جدید از '+(m.k==='im'?(ct[m.from]||fmt(m.from)):m.from));rr2()})}
 function carsU(){for(const id in cars){if(!cm[id]){cm[id]=carMesh(cars[id].color);cm[id].position.set(cars[id].x,0,cars[id].z);cm[id].rotation.y=cars[id].r;sc.add(cm[id])}}}
 const rr2=()=>{if($('#ph').classList.contains('on'))render()};
 // ---------- input ----------
-onkeydown=e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)||!me)return;const k=e.key.toLowerCase();keys[k]=1;if(k==='f')fkey();if(k==='p')$('#ph').classList.toggle('on'),render();if(k==='escape')$('#ph').classList.remove('on')};
-onkeyup=e=>keys[e.key.toLowerCase()]=0;
+const KM={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyF:'f',KeyP:'p',Space:' ',ShiftLeft:'shift',ShiftRight:'shift',ArrowUp:'arrowup',ArrowDown:'arrowdown',ArrowLeft:'arrowleft',ArrowRight:'arrowright',Escape:'escape'};
+onkeydown=e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)||!me)return;const k=KM[e.code]||e.key.toLowerCase();keys[k]=1;if(k==='f')fkey();if(k==='p')tph();if(k==='escape')setPh(false)};
+onkeyup=e=>keys[KM[e.code]||e.key.toLowerCase()]=0;
 let dp=null,lx=0,ly=0;R.domElement.onpointerdown=e=>{dp=e.pointerId;lx=e.clientX;ly=e.clientY;drag=1};onpointerup=onpointercancel=e=>{if(e.pointerId===dp){dp=null;drag=0}};
 onpointermove=e=>{if(e.pointerId===dp){cy-=(e.clientX-lx)*.006;cp=clamp(cp+(e.clientY-ly)*.005,-.1,1.2);lx=e.clientX;ly=e.clientY}};
-function nearCar(){let b=null,bd=5;for(const id in cars){const c=cm[id],d=Math.hypot(c.position.x-lp.x,c.position.z-lp.z);if(d<bd){bd=d;b=id}}return b}
+function nearCar(){let b=null,bd=8;for(const id in cars){const c=cm[id],d=Math.hypot(c.position.x-lp.x,c.position.z-lp.z);if(d<bd){bd=d;b=id}}return b}
 function fkey(){const p=pl[me.id];if(!p)return;if(p.car){const c=cars[p.car],s=p.seat==='d'?1:-1;sk.emit('exit',{x:c.x+Math.cos(c.r)*2.7*s,z:c.z-Math.sin(c.r)*2.7*s})}else{const n=nearCar();if(n)sk.emit('enter',n)}}
 if(T)$('#tc').style.display='block';
 const js=$('#js'),jk=$('#jk');let jt=null;
@@ -119,7 +120,7 @@ function jm(t){const q=js.getBoundingClientRect(),dx=t.clientX-q.left-q.width/2,
 js.ontouchstart=e=>{e.preventDefault();jt=e.changedTouches[0].identifier;jm(e.changedTouches[0])};
 js.ontouchmove=e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===jt)jm(t)};
 js.ontouchend=js.ontouchcancel=e=>{jt=null;jx=jy=0;jk.style.transform=''};
-$('#bf').onpointerdown=e=>{e.preventDefault();fkey()};$('#bp').onpointerdown=e=>{e.preventDefault();tph()};
+$('#bf').onclick=()=>fkey();$('#bp').onclick=()=>tph();
 $('#bb').onpointerdown=e=>{e.preventDefault();keys[' ']=1;e.target.classList.add('on')};$('#bb').onpointerup=$('#bb').onpointercancel=e=>{keys[' ']=0;e.target.classList.remove('on')};
 $('#br').onpointerdown=e=>{e.preventDefault();keys.shift=!keys.shift;e.target.classList.toggle('on',!!keys.shift)};
 // ---------- loop ----------
@@ -145,7 +146,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05
   if(P.car&&cm[P.car]){const cc=cm[P.car],ry=cc.rotation.y,s=P.seat==='d'?.45:-.45;m.position.set(cc.position.x+Math.cos(ry)*s-Math.sin(ry)*.15,.28,cc.position.z-Math.sin(ry)*s-Math.cos(ry)*.15);m.rotation.y=ry;m.scale.setScalar(.62);m.legs.forEach(l=>l.rotation.x=-1.5);m.arms.forEach(l=>l.rotation.x=P.seat==='d'?-1.1:-.3)}
   else{m.scale.setScalar(1);const x=mine?lp.x:P.x,z=mine?lp.z:P.z,r=mine?lp.r:P.r,a=mine?lp.a:(P.a||0);
    if(mine)m.position.set(x,0,z);else{m.position.x+=(x-m.position.x)*k;m.position.z+=(z-m.position.z)*k}
-   m.rotation.y=mine?r:la(m.rotation.y,r,k);m.ph=(m.ph||0)+dt*a*1.8;const s=Math.sin(m.ph)*Math.min(a/5,1.3)*.7;m.legs[0].rotation.x=s;m.legs[1].rotation.x=-s;m.arms[0].rotation.x=-s;m.arms[1].rotation.x=s}}
+   m.rotation.y=mine?r:la(m.rotation.y,r,k);m.ph=(m.ph||0)+dt*a*1.8;const s=Math.sin(m.ph)*Math.min(a/5,1.3)*.7;m.legs[0].rotation.x=s;m.legs[1].rotation.x=-s;m.arms[0].rotation.x=-s;m.arms[1].rotation.x=s}const q=m.pq=(m.pq||0)+((P.ph?1:0)-(m.pq||0))*Math.min(1,dt*6);m.phone.visible=q>.03;if(q>.01){const a1=m.arms[1];a1.rotation.x+=(-1.75-a1.rotation.x)*q;a1.rotation.z=-.35*q}else m.arms[1].rotation.z=0}
  const tg=mc&&cm[mp.car]?cm[mp.car].position:new THREE.Vector3(lp.x,0,lp.z);
  if(mc&&!drag&&Math.abs(mc.v||0)>1&&mp.seat==='d')cy=la(cy,cm[mp.car].rotation.y,dt*2);
  const d=mc?10:6,hr=Math.cos(cp)*d;cam.position.set(tg.x-Math.sin(cy)*hr,Math.sin(cp)*d+1.8,tg.z-Math.cos(cy)*hr);cam.lookAt(tg.x,1.4,tg.z);
@@ -162,7 +163,8 @@ function render(){if(!me)return;const a=document.activeElement,id=a&&a.id,v=a&&a
  const b={home,set:settings,st:store,se:search,ig:igApp,im:imApp}[scr]();
  s.innerHTML=`<div class=di></div><div class=sb><span>9:41</span><span>5G 🔋 <b onclick="tph()" style="cursor:pointer;margin-left:6px">✕</b></span></div>${b}<div class=hm onclick="go('home')"><i></i></div>`;
  if(id){const e=document.getElementById(id);if(e&&'value'in e&&e.type!=='file'){e.value=v;e.focus()}}const c=$('#cb');if(c)c.scrollTop=1e9}
-const tph=()=>{$('#ph').classList.toggle('on');render()};
+function setPh(v){$('#ph').classList.toggle('on',v);if(v)render();if(me&&pl[me.id])pl[me.id].ph=v;sk&&sk.emit('ph',v)}
+const tph=()=>setPh(!$('#ph').classList.contains('on'));
 function home(){return `<div class=gr>${['set','st','se',...me.apps].map(k=>`<div onclick="go('${k}')"><div class=ic style="background:${A[k].c}">${A[k].i}</div>${A[k].n}</div>`).join('')}</div>`}
 function settings(){const used=15.8+me.apps.reduce((s,k)=>s+A[k].mb,0)/1024;return `<div class=bd><h2>Settings</h2><div class=card>Name<b>${esc(me.name)}</b></div><div class=card>Model Name<b>${me.model}</b></div><div class=card>Capacity<b>${me.gb>=1024?'1 TB':me.gb+' GB'}</b></div><div class=card>iOS Version<b>26.1</b></div><div class=card style="display:block">Storage — ${used.toFixed(2)} GB of ${me.gb>=1024?'1 TB':me.gb+' GB'}<div class=bar><i style="width:${used/me.gb*100}%"></i></div></div><h3>Apps</h3>${me.apps.map(k=>`<div class=card>${A[k].i} ${A[k].n}<span>${A[k].mb} MB</span></div>`).join('')||'<p class=mu>—</p>'}</div>`}
 function store(){return `<div class=bd><h2>App Store</h2>${['ig','im'].map(k=>`<div class=card><span style="display:flex;gap:10px;align-items:center"><span class=ic style="background:${A[k].c};margin:0;width:44px;height:44px">${A[k].i}</span><span><b>${A[k].n}</b><br><small>${A[k].mb} MB</small></span></span>${me.apps.includes(k)?`<button class=btn onclick="go('${k}')">OPEN</button>`:busy[k]?'<small>Downloading…</small>':`<button class=btn onclick="getApp('${k}')">GET</button>`}</div>`).join('')}</div>`}
