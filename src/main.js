@@ -11,17 +11,21 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bc7df);
 scene.fog=new THREE.Fog(0x9bc7df,180,430);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,900);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const isMobile=matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const renderer=new THREE.WebGLRenderer({antialias:!isMobile, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isMobile?1.2:1.65));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.22;
+renderer.shadowMap.enabled=!isMobile;
+renderer.shadowMap.type=THREE.PCFShadowMap;
 $('#game').appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xe4f5ff,0x59645b,2.1));
-const sun=new THREE.DirectionalLight(0xffffff,2.4);
-sun.position.set(80,120,55);sun.castShadow=true;
+scene.add(new THREE.HemisphereLight(0xeaf5ff,0x66705c,2.8));
+scene.add(new THREE.AmbientLight(0xffffff,0.65));
+const sun=new THREE.DirectionalLight(0xffffff,3.0);
+sun.position.set(80,120,55);sun.castShadow=!isMobile;
 sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-180;sun.shadow.camera.right=180;
 sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;
@@ -31,7 +35,21 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(340,340),new THREE.MeshStand
 ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
 
 const loader=new GLTFLoader();let city=null,zamyad=null;
-function setShadows(root){root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})}
+function setShadows(root){
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    o.castShadow=!isMobile;
+    o.receiveShadow=!isMobile;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    for(const material of mats){
+      if(!material)continue;
+      if(material.map){material.map.colorSpace=THREE.SRGBColorSpace;material.map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),isMobile?2:8);material.map.needsUpdate=true;}
+      if(material.color && material.color.r+material.color.g+material.color.b<0.08)material.color.setRGB(1,1,1);
+      material.needsUpdate=true;
+    }
+    if(o.geometry && o.geometry.attributes.position && !o.geometry.attributes.normal)o.geometry.computeVertexNormals();
+  });
+}
 loader.load('/assets/city.glb',g=>{
   city=g.scene;
   city.scale.setScalar(10);
@@ -39,8 +57,10 @@ loader.load('/assets/city.glb',g=>{
   const bounds=new THREE.Box3().setFromObject(city);
   const center=bounds.getCenter(new THREE.Vector3());
   city.position.x-=center.x;city.position.z-=center.z;city.position.y-=bounds.min.y;
-  setShadows(city);scene.add(city);
-  toast('نقشه شهر با مقیاس اصلاح‌شده بارگذاری شد');
+  setShadows(city);
+  city.traverse(o=>{if(o.isMesh){o.frustumCulled=true;o.castShadow=false;o.receiveShadow=false;}});
+  scene.add(city);
+  toast('بافت‌ها و نورپردازی شهر بارگذاری شد');
 },undefined,e=>console.warn('City model failed',e));
 loader.load('/assets/zamyad.glb',g=>{
   zamyad=g.scene;
@@ -103,19 +123,63 @@ function addOuterCity(){
 addOuterCity();
 
 const keys={};
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='e')interact();if(e.key==='Escape')closePhone()});
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.addEventListener('keydown',e=>{
+  const tag=(e.target?.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='textarea')return;
+  keys[e.key.toLowerCase()]=true;
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();
+  if(e.key.toLowerCase()==='e')interact();
+  if(e.key==='Escape'){closePhone();if(document.pointerLockElement)document.exitPointerLock();}
+});
+document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;});
 let player={id:null,name:'Player',x:0,z:0,yaw:0,carId:null,seat:null};
 let myCar=null;const remotePlayers=new Map(),cars=new Map(),remoteMeshes=new Map();
 let cameraYaw=0,cameraPitch=.22,cameraDistance=9,mouseDown=false;
-renderer.domElement.addEventListener('click',()=>{if(!$('#phone').classList.contains('hidden'))return;if(document.pointerLockElement!==renderer.domElement&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock()});
-renderer.domElement.addEventListener('mousedown',()=>{mouseDown=true});
-addEventListener('mouseup',()=>mouseDown=false);
-addEventListener('mousemove',e=>{
-  if(document.pointerLockElement===renderer.domElement){cameraYaw-=e.movementX*.0035;cameraPitch=Math.max(-.35,Math.min(.85,cameraPitch+e.movementY*.0028))}
-  else if(mouseDown&&$('#phone').classList.contains('hidden')){cameraYaw-=e.movementX*.005;cameraPitch=Math.max(-.35,Math.min(.85,cameraPitch+e.movementY*.003))}
+renderer.domElement.addEventListener('click',()=>{
+  if(isMobile||!$('#phone').classList.contains('hidden'))return;
+  if(document.pointerLockElement!==renderer.domElement&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();
 });
-renderer.domElement.addEventListener('wheel',e=>{cameraDistance=Math.max(5,Math.min(18,cameraDistance+e.deltaY*.008))},{passive:true});
+renderer.domElement.addEventListener('mousedown',e=>{if(e.button===2)return;mouseDown=true;});
+window.addEventListener('mouseup',()=>mouseDown=false);
+window.addEventListener('mousemove',e=>{
+  if(document.pointerLockElement===renderer.domElement){cameraYaw-=e.movementX*.0032;cameraPitch=Math.max(-.3,Math.min(.8,cameraPitch+e.movementY*.0025));}
+  else if(mouseDown&&$('#phone').classList.contains('hidden')){cameraYaw-=e.movementX*.004;cameraPitch=Math.max(-.3,Math.min(.8,cameraPitch+e.movementY*.0025));}
+});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+renderer.domElement.addEventListener('wheel',e=>{cameraDistance=Math.max(5,Math.min(20,cameraDistance+e.deltaY*.008));},{passive:true});
+
+// Mobile virtual joystick + action button. Camera is controlled by swiping the right side.
+const touchUI=document.createElement('div');
+touchUI.id='mobile-controls';
+touchUI.innerHTML=`<div id="move-stick"><div id="stick-knob"></div></div><div id="look-hint">برای چرخاندن دوربین، سمت راست را بکش</div><button id="touch-action" type="button">E<br><small>سوار / پیاده</small></button>`;
+$('#hud').appendChild(touchUI);
+const stick=$('#move-stick'),knob=$('#stick-knob'),actionButton=$('#touch-action');
+const virtual={x:0,y:0};let stickPointer=null,lookPointer=null,lastLookX=0,lastLookY=0;
+function resetStick(){virtual.x=0;virtual.y=0;stickPointer=null;knob.style.transform='translate(-50%,-50%)';}
+stick.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e);});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer){e.preventDefault();moveStick(e);}});
+stick.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)resetStick();});
+stick.addEventListener('pointercancel',resetStick);
+function moveStick(e){
+  const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dx=e.clientX-cx,dy=e.clientY-cy;const max=r.width*.34,len=Math.hypot(dx,dy);
+  if(len>max){dx=dx/len*max;dy=dy/len*max;}
+  virtual.x=dx/max;virtual.y=dy/max;knob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+}
+actionButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();interact();});
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(!isMobile||e.pointerType!=='touch'||e.clientX<innerWidth*.42)return;
+  lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(e.pointerId!==lookPointer)return;
+  const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;
+  cameraYaw-=dx*.006;cameraPitch=Math.max(-.3,Math.min(.8,cameraPitch+dy*.004));
+});
+const endLook=e=>{if(e.pointerId===lookPointer)lookPointer=null;};
+renderer.domElement.addEventListener('pointerup',endLook);
+renderer.domElement.addEventListener('pointercancel',endLook);
 
 function makeCarMesh(kind='sports',color=0x26a6e8){
   if(kind==='zamyad'&&zamyad){const m=zameClone();return m;}
@@ -137,10 +201,10 @@ function interact(){if(!player.id)return;if(player.carId){socket.emit('leave-car
 function updateMovement(dt){
   if(!player.id)return;
   avatar.visible=!player.carId;
-  const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
-  const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+  const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-virtual.y;
+  const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+virtual.x;
   if(player.carId){
-    if(player.seat==='driver'){const c=cars.get(player.carId);if(c){c.yaw-=side*dt*1.65;const speed=forward*dt*12;c.x+=Math.sin(c.yaw)*speed;c.z+=Math.cos(c.yaw)*speed;socket.emit('drive',{x:c.x,z:c.z,yaw:c.yaw})}}
+    if(player.seat==='driver'){const c=cars.get(player.carId);if(c){c.yaw-=side*dt*1.65;const speed=forward*dt*12;c.x+=Math.sin(c.yaw)*speed;c.z+=Math.cos(c.yaw)*speed;networkTick+=dt;if(networkTick>=.09){socket.emit('drive',{x:c.x,z:c.z,yaw:c.yaw});networkTick=0;}}}
   }else if(forward||side){
     const len=Math.hypot(forward,side)||1;
     const f=forward/len,s=side/len,speed=dt*7;
@@ -148,10 +212,10 @@ function updateMovement(dt){
     const dz=Math.cos(cameraYaw)*f-Math.sin(cameraYaw)*s;
     player.x+=dx*speed;player.z+=dz*speed;
     player.yaw=Math.atan2(dx,dz);avatar.position.set(player.x,0,player.z);avatar.rotation.y=player.yaw;
-    socket.emit('move',{x:player.x,z:player.z,yaw:player.yaw});
+    networkTick+=dt;if(networkTick>=.09){socket.emit('move',{x:player.x,z:player.z,yaw:player.yaw});networkTick=0;}
   }
 }
-let last=performance.now();
+let last=performance.now(),networkTick=0;
 function animate(now){
   requestAnimationFrame(animate);
   const dt=Math.min((now-last)/1000,.05);last=now;updateMovement(dt);
@@ -168,7 +232,11 @@ function animate(now){
   renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isMobile?1.2:1.65));
+  renderer.setSize(innerWidth,innerHeight);
+});
 // Phone and persistent profile
 const deviceKey='owl-device-id';let deviceId=localStorage.getItem(deviceKey);if(!deviceId){deviceId=crypto.randomUUID();localStorage.setItem(deviceKey,deviceId)}let profile=null;let posts=[];let contacts=[];let currentApp='';
 $('#join-button').onclick=()=>{player.name=$('#player-name').value.trim()||'Player';socket.emit('join',{deviceId,name:player.name})};

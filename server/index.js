@@ -22,7 +22,7 @@ function save(){fs.writeFileSync(dbFile,JSON.stringify(db,null,2))}const online=
 function phoneNumber(){let n;do{n='+49 15'+String(Math.floor(100000000+Math.random()*899999999))}while(Object.values(db.profiles).some(p=>p.phone===n));return n}
 function newCar(id){return{id,kind:'zamyad',color:0xffffff,x:0,z:4.5,yaw:0,driver:null,passenger:null}}
 function pubProfile(p){return{model:p.model,storage:p.storage,phone:p.phone,installed:p.installed}}
-function publicPlayer(p){return{id:p.id,name:p.name,x:p.x,z:p.z,yaw:p.yaw,carId:p.carId,color:p.color}}
+function publicPlayer(p){return{id:p.playerId||p.id,name:p.name,x:Number(p.x)||0,z:Number(p.z)||0,yaw:Number(p.yaw)||0,carId:p.carId||null,color:p.color||0x36d5a5}}
 function socialFor(id){const ids=db.contacts[id]||[];const contacts=ids.map(pid=>{const p=Object.values(db.profiles).find(x=>x.playerId===pid);return p?{id:pid,name:p.name,phone:p.phone}:null}).filter(Boolean);return{posts:db.posts.slice(-60).reverse(),contacts}}
 function broadcastSocial(){for(const [id,s] of online){s.emit('social-updated',socialFor(id))}}
 io.on('connection',socket=>{

@@ -46,3 +46,9 @@ npm run dev
 
 ## مواردی که برای نسخه کامل لازم است
 این نسخه Prototype است، نه محصول نهایی. برای انتشار عمومی باید احراز هویت امن، پایگاه‌داده دائمی (PostgreSQL)، ذخیره پیام‌ها و رسانه‌ها، فیلتر و گزارش محتوا، ضدتقلب، محدودیت نرخ، سیستم مالکیت ماشین، فیزیک بهتر، صندلی و انیمیشن، صدا، بهینه‌سازی موبایل و تست بار اضافه شود. جستجوی گوشی فعلاً نمایشی است و پیام‌های خصوصی در این نسخه فقط در زمان آنلاین بودن گیرنده تحویل داده می‌شوند.
+
+## Update: rendering and controls
+- Converted the city's legacy specular-glossiness material to core glTF metallic-roughness while preserving its embedded diffuse texture.
+- Fixed the player network identity field so the client receives a valid player ID and enables movement.
+- Added touch joystick, swipe camera controls, and an on-screen enter/exit action.
+- Added device-aware renderer quality settings and reduced mobile GPU load.
