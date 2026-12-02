@@ -1,4 +1,3 @@
 import { defineConfig } from 'vite';
-export default defineConfig({
-  server: { host: '0.0.0.0', proxy: { '/socket.io': { target: 'http://localhost:3000', ws: true } } }
-});
+import react from '@vitejs/plugin-react';
+export default defineConfig({ plugins:[react()], server:{ proxy:{'/socket.io':'http://localhost:3001'} }, build:{ outDir:'dist' } });

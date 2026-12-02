@@ -1,64 +1,30 @@
-# OPEN WORLD LIFE — multiplayer prototype
+# Mobile Store Simulator
 
-یک نمونه اولیه قابل اجرا از بازی جهان‌باز آنلاین با نقشه و خودروی GLB ارسالی.
+A Persian, browser-based 3D mobile-store simulator starter project using your `low_poly_city_v2.glb` map.
 
-## امکانات پیاده‌سازی‌شده
-- بارگذاری نقشه `city.glb` و مدل `zamyad.glb`
-- محیط سه‌بعدی با کنترل WASD و دوربین سوم‌شخص
-- ساخت ماشین هدیه برای هر حساب/دستگاه؛ مدل و حافظه گوشی به‌صورت تصادفی
-- ماشین‌های دیگر به‌صورت مدل‌های اولیه سه‌بعدی (قابل تعویض با GLB نهایی)
-- همگام‌سازی بازیکن‌ها و ماشین‌ها با Socket.IO
-- سوار شدن راننده و سرنشین روی ماشین دو نفره
-- رابط گوشی با Instagram، iMessage، App Store، Settings و Search
-- پست، استوری، لایک و کامنت؛ افزودن مخاطب با شماره و پیام مستقیم آنلاین
-- ذخیره اطلاعات پایه پروفایل، پست‌ها و مخاطبین در فایل JSON سرور
+## Features in this MVP
+- Three.js 3D scene, third-person follow camera and WASD/arrow movement
+- Your supplied GLB city map, plus a small sample storefront
+- Multiplayer presence and player movement synchronization via Socket.IO
+- Store inventory, buy/sell loop, cash and store upgrades
+- Repair parts catalog (OLED display, battery, camera, motherboard, processor, storage, speaker, charging flex)
+- Random per-player phone model: iPhone 17 Pro or iPhone 17 Pro Max
+- Personal phone with lock screen, live clock, PIN `0000`, Instagram-style local feed, settings and profile
 
-## اجرا در سیستم
-نیازمند Node.js 20 یا جدیدتر:
+## Run locally
+Requires Node.js 20+.
 
 ```bash
 npm install
-```
-
-ترمینال اول (سرور):
-
-```bash
-npm run server
-```
-
-ترمینال دوم (رابط بازی):
-
-```bash
 npm run dev
 ```
+Open the Vite URL shown in the terminal (normally http://localhost:5173).
 
-سپس آدرس نمایش‌داده‌شده توسط Vite را باز کن. برای چندنفره، همه بازیکن‌ها باید به یک آدرس سرور قابل دسترسی وصل شوند.
+## Deploy to Render
+1. Create a GitHub repository and upload the contents of this folder.
+2. In Render, choose **New + → Blueprint**, connect the repository and let Render read `render.yaml`.
+3. Deploy. The server serves the built Vite app and Socket.IO from the same web service.
 
-## استقرار روی Render
-- این پروژه برای سرویس Render از نوع **Web Service** آماده شده است.
-- Build Command: `npm install && npm run build`
-- Start Command: `npm start`
-- در Render متغیر `NODE_VERSION` را روی `20` یا جدیدتر تنظیم کن.
-- دیسک پایدار را روی مسیر `/opt/render/project/src/data` متصل کن تا اطلاعات JSON در ری‌استارت باقی بماند.
-
-## اتصال GitHub و انتشار
-مخزن GitHub باید توسط مالک حساب ساخته شود و سپس این پوشه push شود. بعد از اتصال مخزن به Render، تنظیمات بالا را وارد کن. این محیط به حساب GitHub یا Render شما دسترسی ندارد و چیزی را بدون مجوز شما منتشر نمی‌کند.
-
-## مواردی که برای نسخه کامل لازم است
-این نسخه Prototype است، نه محصول نهایی. برای انتشار عمومی باید احراز هویت امن، پایگاه‌داده دائمی (PostgreSQL)، ذخیره پیام‌ها و رسانه‌ها، فیلتر و گزارش محتوا، ضدتقلب، محدودیت نرخ، سیستم مالکیت ماشین، فیزیک بهتر، صندلی و انیمیشن، صدا، بهینه‌سازی موبایل و تست بار اضافه شود. جستجوی گوشی فعلاً نمایشی است و پیام‌های خصوصی در این نسخه فقط در زمان آنلاین بودن گیرنده تحویل داده می‌شوند.
-
-## Update: rendering and controls
-- Converted the city's legacy specular-glossiness material to core glTF metallic-roughness while preserving its embedded diffuse texture.
-- Fixed the player network identity field so the client receives a valid player ID and enables movement.
-- Added touch joystick, swipe camera controls, and an on-screen enter/exit action.
-- Added device-aware renderer quality settings and reduced mobile GPU load.
-
-
-رفع مشکل ورود: رویداد کلیک و دریافت پاسخ ورود در ابتدای بارگذاری برنامه ثبت می‌شوند؛ در صورت قطع بودن اتصال، ورود پس از اتصال دوباره ارسال می‌شود و پیام خطا/تلاش مجدد نمایش داده می‌شود.
-
-
-## اصلاحات جدید
-- ورود به زامیاد با کلید E یا دکمه اکشن موبایل؛ محدوده تعامل افزایش یافته و پاسخ ورود از سرور تأیید می‌شود.
-- گوشی ابتدا لاک‌اسکرین دارد؛ برای باز کردن، رمز برابر نام بازیکن است.
-- Instagram و iMessage برای بازیکن جدید نصب نیستند و باید از App Store دانلود شوند.
-- اینستاگرام با فید، استوری و امکان بارگذاری عکس برای پست و استوری به‌روزرسانی شده است.
+## Important scope notes
+This is a playable prototype, not a finished commercial MMO. Multiplayer currently synchronizes presence and player positions only; cash, inventory, repairs, social posts and player accounts are local client state. For persistent accounts and shared economy, add a database and authentication (for example Supabase/Postgres), server-authoritative game state, anti-cheat validation and moderation. The included social feed is an in-game mock feed, not connected to Instagram.
+The lock PIN `0000` is a game mechanic only and must not be used as real device security. The phone model labels are fictional game inventory choices; this project is not affiliated with Apple.
