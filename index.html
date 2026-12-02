@@ -14,9 +14,19 @@
     <div id="toast"></div>
     <div id="phone" class="hidden">
       <div class="phone-shell"><div class="dynamic-island"></div><div class="phone-status"><span id="clock">09:41</span><span>●●● ▰</span></div>
+        <section id="phone-lockscreen" class="phone-screen phone-lockscreen">
+          <button id="lock-close" class="lock-close">×</button>
+          <div class="lock-top"><div id="lock-date">دوشنبه، ۲ دسامبر</div><div id="lock-clock" class="lock-clock">09:41</div></div>
+          <div class="lock-bottom"><div class="lock-notice">گوشی شما قفل است</div><button id="unlock-phone" class="unlock-phone">برای باز کردن، لمس کن</button></div>
+        </section>
+        <section id="phone-passcode" class="phone-screen phone-passcode hidden">
+          <div class="passcode-title">رمز عبور</div><p>برای باز کردن گوشی، نام بازیکنت را وارد کن</p>
+          <input id="phone-passcode-input" type="password" autocomplete="off" placeholder="رمز گوشی">
+          <div id="passcode-error" class="passcode-error">رمز عبور، نام بازیکن شماست</div>
+          <button id="passcode-submit">باز کردن قفل</button>
+          <button id="passcode-cancel" class="passcode-cancel" onclick="document.getElementById('phone-passcode').classList.add('hidden');document.getElementById('phone-lockscreen').classList.remove('hidden')">بازگشت</button>
+        </section>
         <section id="phone-home" class="phone-screen"><div class="phone-date">سلام، خوش اومدی 👋</div><div class="phone-model" id="phone-model"></div><div class="app-grid">
-          <button class="app-icon" data-app="instagram"><i class="ig">◎</i><span>Instagram</span></button>
-          <button class="app-icon" data-app="imessage"><i class="im">✉</i><span>iMessage</span></button>
           <button class="app-icon" data-app="store"><i class="store">A</i><span>App Store</span></button>
           <button class="app-icon" data-app="settings"><i class="settings">⚙</i><span>تنظیمات</span></button>
           <button class="app-icon" data-app="search"><i class="search">⌕</i><span>جستجو</span></button>

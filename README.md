@@ -52,3 +52,13 @@ npm run dev
 - Fixed the player network identity field so the client receives a valid player ID and enables movement.
 - Added touch joystick, swipe camera controls, and an on-screen enter/exit action.
 - Added device-aware renderer quality settings and reduced mobile GPU load.
+
+
+رفع مشکل ورود: رویداد کلیک و دریافت پاسخ ورود در ابتدای بارگذاری برنامه ثبت می‌شوند؛ در صورت قطع بودن اتصال، ورود پس از اتصال دوباره ارسال می‌شود و پیام خطا/تلاش مجدد نمایش داده می‌شود.
+
+
+## اصلاحات جدید
+- ورود به زامیاد با کلید E یا دکمه اکشن موبایل؛ محدوده تعامل افزایش یافته و پاسخ ورود از سرور تأیید می‌شود.
+- گوشی ابتدا لاک‌اسکرین دارد؛ برای باز کردن، رمز برابر نام بازیکن است.
+- Instagram و iMessage برای بازیکن جدید نصب نیستند و باید از App Store دانلود شوند.
+- اینستاگرام با فید، استوری و امکان بارگذاری عکس برای پست و استوری به‌روزرسانی شده است.

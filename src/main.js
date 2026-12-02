@@ -5,7 +5,40 @@ import './style.css';
 
 const $ = (s)=>document.querySelector(s);
 const toast=(s)=>{const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2400)};
-const socket=io();
+const socket=io({transports:['websocket','polling'], reconnection:true, timeout:12000});
+let joinPending=false, joinRetryTimer=null;
+function requestCityEntry(){
+  if(joinPending)return;
+  const button=$('#join-button');
+  const name=$('#player-name')?.value.trim()||'Player';
+  joinPending=true;
+  if(button){button.disabled=true;button.textContent='در حال اتصال به شهر...';}
+  const sendJoin=()=>socket.emit('join',{deviceId:localStorage.getItem('owl-device-id')||'',name});
+  if(socket.connected)sendJoin();
+  else socket.once('connect',sendJoin);
+  clearTimeout(joinRetryTimer);
+  joinRetryTimer=setTimeout(()=>{
+    if(joinPending){
+      joinPending=false;
+      if(button){button.disabled=false;button.textContent='ورود به شهر و دریافت ماشین';}
+      toast('اتصال به سرور برقرار نشد؛ دوباره تلاش کن.');
+    }
+  },15000);
+}
+$('#join-button').addEventListener('click',requestCityEntry);
+socket.on('connect_error',()=>toast('مشکل اتصال به سرور بازی؛ در حال تلاش مجدد...'));
+socket.on('welcome',data=>{
+  clearTimeout(joinRetryTimer);joinPending=false;
+  const button=$('#join-button');
+  if(button){button.disabled=false;button.textContent='ورود به شهر و دریافت ماشین';}
+  profile=data.profile;player.id=data.player.id;player.name=data.player.name;player.x=data.player.x;player.z=data.player.z;
+  avatar.position.set(player.x,0,player.z);
+  const c=addCar(data.car);myCar=c;
+  $('#phone-model').textContent=`${profile.model} · ${profile.storage} · شماره: ${profile.phone}`;
+  $('#join-modal').classList.add('hidden');
+  toast(`خوش اومدی ${player.name}! ماشین هدیه‌ات آماده است.`);
+  refreshSocial();
+});
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bc7df);
@@ -197,7 +230,22 @@ function makePlayer(color=0x243b53){const g=new THREE.Group();const torso=new TH
 const avatar=makePlayer(0x36d5a5);scene.add(avatar);
 function renderRemote(p){let m=remoteMeshes.get(p.id);if(!m){m=makePlayer(p.color||0x638bd9);scene.add(m);remoteMeshes.set(p.id,m)}m.position.set(p.x,p.carId?-.2:0,p.z);m.rotation.y=p.yaw||0;m.visible=!p.carId;}
 function updateRemoteCar(c){if(!c.mesh)c.mesh=makeCarMesh(c.kind,c.color);c.mesh.position.set(c.x,0,c.z);c.mesh.rotation.y=c.yaw||0;}
-function interact(){if(!player.id)return;if(player.carId){socket.emit('leave-car');return}let nearest=null,dist=5;for(const c of cars.values()){const d=Math.hypot(c.x-player.x,c.z-player.z);if(d<dist){dist=d;nearest=c}}if(nearest){socket.emit('enter-car',{carId:nearest.id});return}toast('به یک ماشین نزدیک شو تا سوار بشی')}
+function interact(){
+  if(!player.id)return;
+  if(player.carId){socket.emit('leave-car');return}
+  let nearest=null,dist=12;
+  for(const c of cars.values()){
+    const d=Math.hypot(Number(c.x)-player.x,Number(c.z)-player.z);
+    if(d<dist){dist=d;nearest=c}
+  }
+  if(!nearest){toast('برای سوار شدن به زامیاد نزدیک‌تر شو');return}
+  socket.emit('enter-car',{carId:nearest.id},result=>{
+    if(result?.ok){
+      player.carId=result.carId;player.seat=result.seat;
+      toast(result.seat==='driver'?'سوار شدی؛ با W حرکت کن و با A و D فرمان بده':'به‌عنوان سرنشین سوار شدی');
+    }else toast(result?.message||'سوار شدن انجام نشد؛ دوباره امتحان کن');
+  });
+}
 function updateMovement(dt){
   if(!player.id)return;
   avatar.visible=!player.carId;
@@ -239,18 +287,162 @@ addEventListener('resize',()=>{
 });
 // Phone and persistent profile
 const deviceKey='owl-device-id';let deviceId=localStorage.getItem(deviceKey);if(!deviceId){deviceId=crypto.randomUUID();localStorage.setItem(deviceKey,deviceId)}let profile=null;let posts=[];let contacts=[];let currentApp='';
-$('#join-button').onclick=()=>{player.name=$('#player-name').value.trim()||'Player';socket.emit('join',{deviceId,name:player.name})};
-socket.on('welcome',data=>{profile=data.profile;player.id=data.player.id;player.name=data.player.name;player.x=data.player.x;player.z=data.player.z;avatar.position.set(player.x,0,player.z);const c=addCar(data.car);myCar=c;$('#phone-model').textContent=`${profile.model} · ${profile.storage} · شماره: ${profile.phone}`;$('#join-modal').classList.add('hidden');toast(`خوش اومدی ${player.name}! ماشین هدیه‌ات آماده است.`);refreshSocial()});
+
 socket.on('state',s=>{for(const p of s.players){if(p.id!==player.id){remotePlayers.set(p.id,p);renderRemote(p)}}for(const c of s.cars)addCar(c);$('#online').textContent=`آنلاین: ${s.players.length}`});
 socket.on('player-joined',p=>{remotePlayers.set(p.id,p);renderRemote(p)});socket.on('player-left',id=>{remotePlayers.delete(id);const m=remoteMeshes.get(id);if(m){scene.remove(m);remoteMeshes.delete(id)}});socket.on('player-moved',p=>{remotePlayers.set(p.id,p);renderRemote(p)});socket.on('car-updated',c=>{const old=cars.get(c.id)||addCar(c);Object.assign(old,c);updateRemoteCar(old)});socket.on('car-entered',d=>{const c=cars.get(d.carId);if(c){c.driver=d.driver;c.passenger=d.passenger}if(d.playerId===player.id){player.carId=d.carId;player.seat=d.seat;toast(d.seat==='driver'?'راننده شدی!':'به‌عنوان سرنشین سوار شدی.')}});socket.on('car-left',d=>{if(d.playerId===player.id){player.carId=null;player.seat=null;toast('از ماشین پیاده شدی')}});socket.on('error-message',toast);socket.on('social-data',d=>{posts=d.posts;contacts=d.contacts;});
-function openPhone(){if(!profile)return toast('اول وارد بازی شو');$('#phone').classList.remove('hidden');$('#phone-home').classList.remove('hidden');$('#app-screen').classList.add('hidden')};function closePhone(){$('#phone').classList.add('hidden')};$('#phone-toggle').onclick=openPhone;$('#phone-close').onclick=closePhone;
+function renderHomeApps(){
+  const grid=$('.app-grid');if(!grid||!profile)return;
+  const installed=profile.installed||[];
+  const apps=[
+    ...(installed.includes('instagram')?[['instagram','◎','Instagram','ig']]:[]),
+    ...(installed.includes('imessage')?[['imessage','✉','iMessage','im']]:[]),
+    ['store','A','App Store','store'],['settings','⚙','تنظیمات','settings'],['search','⌕','جستجو','search']
+  ];
+  grid.innerHTML=apps.map(([id,icon,label,cls])=>`<button class="app-icon" data-app="${id}"><i class="${cls}">${icon}</i><span>${label}</span></button>`).join('');
+  grid.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>openApp(b.dataset.app));
+}
+function showPhoneHome(){
+  $('#phone-lockscreen').classList.add('hidden');
+  $('#phone-passcode').classList.add('hidden');
+  $('#phone-home').classList.remove('hidden');
+  $('#app-screen').classList.add('hidden');
+  renderHomeApps();
+}
+function openPhone(){
+  if(!profile)return toast('اول وارد بازی شو');
+  $('#phone').classList.remove('hidden');
+  $('#phone-lockscreen').classList.remove('hidden');
+  $('#phone-passcode').classList.add('hidden');
+  $('#phone-home').classList.add('hidden');
+  $('#app-screen').classList.add('hidden');
+}
+function closePhone(){$('#phone').classList.add('hidden')}
+$('#phone-toggle').onclick=openPhone;
+$('#phone-close').onclick=closePhone;
+$('#lock-close').onclick=closePhone;
+$('#unlock-phone').onclick=()=>{
+  $('#phone-lockscreen').classList.add('hidden');
+  $('#phone-passcode').classList.remove('hidden');
+  $('#phone-passcode-input').value='';
+  $('#passcode-error').textContent='رمز عبور، نام بازیکن شماست';
+  $('#phone-passcode-input').focus();
+};
+function submitPhonePasscode(){
+  const entered=$('#phone-passcode-input').value;
+  if(entered===String(player.name||'')){showPhoneHome();toast('گوشی باز شد')}
+  else{$('#passcode-error').textContent='رمز اشتباه است؛ نام بازیکن را وارد کن';$('#phone-passcode-input').value='';}
+}
+$('#passcode-submit').onclick=submitPhonePasscode;
+$('#phone-passcode-input').addEventListener('keydown',e=>{if(e.key==='Enter')submitPhonePasscode()});
+function updatePhoneClock(){
+  const now=new Date();
+  const time=now.toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const date=now.toLocaleDateString('fa-IR',{weekday:'long',month:'long',day:'numeric'});
+  $('#lock-clock').textContent=time;$('#lock-date').textContent=date;
+  $('#clock').textContent=time;
+}
+updatePhoneClock();setInterval(updatePhoneClock,10000);
 document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>openApp(b.dataset.app));$('#app-back').onclick=()=>{$('#app-screen').classList.add('hidden');$('#phone-home').classList.remove('hidden')};
 function appHeader(title){$('#phone-home').classList.add('hidden');$('#app-screen').classList.remove('hidden');$('#app-title').textContent=title;$('#app-content').innerHTML=''}
 function refreshSocial(){socket.emit('social-refresh')}
-function openApp(app){currentApp=app;const content=$('#app-content');if(app==='instagram'){appHeader('Instagram');renderInstagram()}else if(app==='imessage'){appHeader('iMessage');renderMessages()}else if(app==='store'){appHeader('App Store');content.innerHTML=`<div class="app-card"><b>برنامه‌های پیشنهادی</b><p>Instagram <span class="pill">20 MB</span></p><button data-install="instagram">${profile?.installed?.includes('instagram')?'نصب شده':'باز کردن / دانلود'}</button><p>iMessage <span class="pill">10 MB</span></p><button data-install="imessage">${profile?.installed?.includes('imessage')?'نصب شده':'باز کردن / دانلود'}</button></div><div class="muted">فروشگاه برنامه‌های شهر شما</div>`;content.querySelectorAll('[data-install]').forEach(b=>b.onclick=()=>{socket.emit('install-app',b.dataset.install);toast('برنامه نصب شد');setTimeout(()=>openApp(b.dataset.install),250)})}else if(app==='settings'){appHeader('تنظیمات');content.innerHTML=`<div class="app-card"><b>${profile.model}</b><p>حافظه: ${profile.storage}</p><p>شماره تلفن: ${profile.phone}</p><p>برنامه‌های نصب‌شده: ${profile.installed.join('، ')||'هیچ‌کدام'}</p></div>`}else if(app==='search'){appHeader('جستجو');content.innerHTML=`<div class="app-card"><b>جستجوی وب</b><input id="web-query" placeholder="چی می‌خوای پیدا کنی؟"><button id="web-search">جستجو</button><div id="web-results" class="muted">جستجوی داخل دنیای بازی</div></div>`;$('#web-search').onclick=()=>{$('#web-results').textContent=`نتیجه‌ای برای «${$('#web-query').value}» در موتور جستجوی آزمایشی بازی پیدا نشد.`}}}
-function renderInstagram(){const c=$('#app-content');c.innerHTML=`<div class="app-card"><b>استوری جدید</b><input id="story-text" placeholder="چی تو ذهنته؟"><button id="story-send">انتشار استوری</button></div><div class="app-card"><b>پست جدید</b><textarea id="post-text" rows="2" placeholder="چی می‌خوای با بقیه به اشتراک بذاری؟"></textarea><button id="post-send">انتشار پست</button></div><div id="feed"></div>`;$('#story-send').onclick=()=>{const text=$('#story-text').value.trim();if(text){socket.emit('story-create',{text});$('#story-text').value='';toast('استوری منتشر شد')}};$('#post-send').onclick=()=>{const text=$('#post-text').value.trim();if(text){socket.emit('post-create',{text});$('#post-text').value='';toast('پست منتشر شد')}};drawFeed()}
-function drawFeed(){const feed=$('#feed');if(!feed)return;feed.innerHTML=posts.map(p=>`<div class="post"><strong>${escapeHtml(p.name)} <span class="pill">${p.story?'استوری':'پست'}</span></strong><div>${escapeHtml(p.text)}</div><div class="post-actions"><button data-like="${p.id}">♥ ${p.likes?.length||0}</button><button data-comment="${p.id}">💬 نظر</button><button data-dm="${p.playerId}">✉ پیام</button></div>${(p.comments||[]).map(x=>`<div class="muted">${escapeHtml(x.name)}: ${escapeHtml(x.text)}</div>`).join('')}</div>`).join('')||'<p class="muted">هنوز پستی وجود ندارد. اولین نفر باش!</p>';feed.querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>socket.emit('post-like',b.dataset.like));feed.querySelectorAll('[data-comment]').forEach(b=>b.onclick=()=>{const t=prompt('نظر شما:');if(t)socket.emit('post-comment',{postId:b.dataset.comment,text:t})});feed.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{const t=prompt('پیام خصوصی:');if(t)socket.emit('dm-send',{to:b.dataset.dm,text:t})})}
+let pendingInstallOpen=null;
+function openApp(app){
+  if(['instagram','imessage'].includes(app)&&!(profile?.installed||[]).includes(app)){toast('برای استفاده، اول از App Store دانلودش کن');return}
+  currentApp=app;const content=$('#app-content');
+  if(app==='instagram'){appHeader('Instagram');renderInstagram()}
+  else if(app==='imessage'){appHeader('iMessage');renderMessages()}
+  else if(app==='store'){appHeader('App Store');content.innerHTML=`<div class="app-card"><b>برنامه‌های پیشنهادی</b><p>Instagram <span class="pill">20 MB</span></p><button data-install="instagram">${profile?.installed?.includes('instagram')?'نصب شده':'باز کردن / دانلود'}</button><p>iMessage <span class="pill">10 MB</span></p><button data-install="imessage">${profile?.installed?.includes('imessage')?'نصب شده':'باز کردن / دانلود'}</button></div><div class="muted">فروشگاه برنامه‌های شهر شما</div>`;content.querySelectorAll('[data-install]').forEach(b=>b.onclick=()=>{
+  const app=b.dataset.install;
+  if((profile?.installed||[]).includes(app)){openApp(app);return}
+  b.disabled=true;b.textContent='در حال دانلود...';
+  pendingInstallOpen=app;socket.emit('install-app',app);
+})}else if(app==='settings'){appHeader('تنظیمات');content.innerHTML=`<div class="app-card"><b>${profile.model}</b><p>حافظه: ${profile.storage}</p><p>شماره تلفن: ${profile.phone}</p><p>برنامه‌های نصب‌شده: ${profile.installed.join('، ')||'هیچ‌کدام'}</p></div>`}else if(app==='search'){appHeader('جستجو');content.innerHTML=`<div class="app-card"><b>جستجوی وب</b><input id="web-query" placeholder="چی می‌خوای پیدا کنی؟"><button id="web-search">جستجو</button><div id="web-results" class="muted">جستجوی داخل دنیای بازی</div></div>`;$('#web-search').onclick=()=>{$('#web-results').textContent=`نتیجه‌ای برای «${$('#web-query').value}» در موتور جستجوی آزمایشی بازی پیدا نشد.`}}}
+function renderInstagram(){
+  const c=$('#app-content');
+  c.innerHTML=`
+    <div class="ig-topbar"><strong class="ig-wordmark">Instagram</strong><span>♡　✉</span></div>
+    <div class="ig-stories" id="ig-stories"></div>
+    <div class="ig-composer">
+      <div class="ig-compose-head"><span class="ig-avatar">${escapeHtml((player.name||'P').slice(0,1))}</span><b>${escapeHtml(player.name)}</b></div>
+      <textarea id="post-text" rows="2" placeholder="چه چیزی در ذهنت است؟"></textarea>
+      <label class="ig-photo-pick">▧　افزودن عکس<input id="post-image" type="file" accept="image/*" hidden></label>
+      <div id="post-preview" class="ig-preview"></div>
+      <button id="post-send" class="ig-share">اشتراک‌گذاری</button>
+    </div>
+    <div class="ig-feed-label">برای تو</div><div id="feed"></div>
+    <div class="ig-bottom-nav"><span>⌂</span><span>⌕</span><span>＋</span><span>♡</span><span>◉</span></div>`;
+  let postImage='';
+  $('#post-image').addEventListener('change',async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    try{postImage=await compressImage(file);$('#post-preview').innerHTML=`<img src="${postImage}" alt="پیش‌نمایش عکس">`}
+    catch{toast('خواندن عکس ممکن نشد')}
+  });
+  $('#post-send').onclick=()=>{
+    const text=$('#post-text').value.trim();
+    if(!text&&!postImage){toast('متن یا عکس برای پست انتخاب کن');return}
+    socket.emit('post-create',{text,image:postImage});$('#post-text').value='';$('#post-image').value='';postImage='';$('#post-preview').innerHTML='';toast('پست ارسال شد');
+  };
+  $('#ig-stories').innerHTML=`<button class="ig-story-add" id="story-add"><span class="ig-story-ring"><b>＋</b></span><small>استوری شما</small></button>`+
+    posts.filter(p=>p.story).slice(0,15).map(p=>`<div class="ig-story"><span class="ig-story-ring">${p.image?`<img src="${escapeHtml(p.image)}">`:`<b>${escapeHtml((p.name||'?').slice(0,1))}</b>`}</span><small>${escapeHtml(p.name)}</small></div>`).join('');
+  $('#story-add').onclick=()=>openStoryComposer();
+  drawFeed();
+}
+function openStoryComposer(){
+  const content=$('#app-content');
+  const existing=document.getElementById('ig-story-modal');if(existing)existing.remove();
+  const modal=document.createElement('div');modal.id='ig-story-modal';modal.className='ig-story-modal';
+  modal.innerHTML=`<div class="ig-story-dialog"><b>استوری جدید</b><textarea id="story-text" placeholder="یک کپشن بنویس..."></textarea><label class="ig-photo-pick">▧　انتخاب عکس<input id="story-image" type="file" accept="image/*" hidden></label><div id="story-preview" class="ig-preview"></div><button id="story-send" class="ig-share">انتشار استوری</button><button id="story-cancel" class="ig-cancel">انصراف</button></div>`;
+  content.appendChild(modal);let image='';
+  $('#story-image').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{image=await compressImage(file);$('#story-preview').innerHTML=`<img src="${image}" alt="پیش‌نمایش استوری">`}catch{toast('خواندن عکس ممکن نشد')}});
+  $('#story-send').onclick=()=>{const text=$('#story-text').value.trim();if(!text&&!image){toast('متن یا عکس برای استوری انتخاب کن');return}socket.emit('story-create',{text,image});modal.remove();toast('استوری منتشر شد')};
+  $('#story-cancel').onclick=()=>modal.remove();
+}
+function compressImage(file){
+  return new Promise((resolve,reject)=>{
+    if(!file.type.startsWith('image/'))return reject(new Error('not image'));
+    const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{
+      const img=new Image();img.onerror=reject;img.onload=()=>{
+        const scale=Math.min(1,1080/Math.max(img.width,img.height));const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+        canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+        let quality=.82,data=canvas.toDataURL('image/jpeg',quality);
+        while(data.length>950000&&quality>.42){quality-=.08;data=canvas.toDataURL('image/jpeg',quality)}
+        if(data.length>1100000)return reject(new Error('image too large'));
+        resolve(data);
+      };img.src=reader.result;
+    };reader.readAsDataURL(file);
+  });
+}
+function drawFeed(){
+  const feed=$('#feed');if(!feed)return;
+  const items=posts.filter(p=>!p.story);
+  feed.innerHTML=items.map(p=>`<article class="ig-post">
+    <div class="ig-post-head"><span class="ig-avatar">${escapeHtml((p.name||'?').slice(0,1))}</span><b>${escapeHtml(p.name)}</b><span class="ig-more">•••</span></div>
+    ${p.image?`<img class="ig-post-image" src="${escapeHtml(p.image)}" alt="عکس پست">`:''}
+    <div class="ig-post-actions"><button data-like="${p.id}">♡</button><button data-comment="${p.id}">♧</button><button data-dm="${p.playerId}">➤</button><span>⌑</span></div>
+    <div class="ig-likes">${p.likes?.length||0} پسند</div>
+    ${p.text?`<div class="ig-caption"><b>${escapeHtml(p.name)}</b> ${escapeHtml(p.text)}</div>`:''}
+    ${(p.comments||[]).map(x=>`<div class="ig-comment"><b>${escapeHtml(x.name)}</b> ${escapeHtml(x.text)}</div>`).join('')}
+    <small class="ig-time">OPEN WORLD LIFE</small>
+  </article>`).join('')||'<p class="muted ig-empty">هنوز پستی وجود ندارد. اولین پست را منتشر کن!</p>';
+  feed.querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>socket.emit('post-like',b.dataset.like));
+  feed.querySelectorAll('[data-comment]').forEach(b=>b.onclick=()=>{const t=prompt('نظر شما:');if(t)socket.emit('post-comment',{postId:b.dataset.comment,text:t})});
+  feed.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{const t=prompt('پیام خصوصی:');if(t)socket.emit('dm-send',{to:b.dataset.dm,text:t})});
+  const stories=$('#ig-stories');
+  if(stories){
+    const mine=stories.querySelector('#story-add');
+    stories.innerHTML=`<button class="ig-story-add" id="story-add"><span class="ig-story-ring"><b>＋</b></span><small>استوری شما</small></button>`+
+      posts.filter(p=>p.story).slice(0,15).map(p=>`<div class="ig-story"><span class="ig-story-ring">${p.image?`<img src="${escapeHtml(p.image)}">`:`<b>${escapeHtml((p.name||'?').slice(0,1))}</b>`}</span><small>${escapeHtml(p.name)}</small></div>`).join('');
+    $('#story-add').onclick=()=>openStoryComposer();
+  }
+}
 function renderMessages(){const c=$('#app-content');c.innerHTML=`<div class="app-card"><b>شماره اختصاصی تو</b><h2>${profile.phone}</h2><p class="muted">برای پیام دادن، شماره بازیکن را اضافه کن.</p><input id="contact-number" placeholder="شماره تلفن بازیکن"><button id="add-contact">افزودن مخاطب</button></div><div id="contact-list"></div><div id="chat-area"></div>`;$('#add-contact').onclick=()=>{socket.emit('contact-add',$('#contact-number').value.trim());$('#contact-number').value='';toast('درخواست افزودن مخاطب ارسال شد')};drawContacts()}
 function drawContacts(){const list=$('#contact-list');if(!list)return;list.innerHTML=contacts.map(c=>`<div class="contact"><span>${escapeHtml(c.name)}<br><small class="muted">${c.phone}</small></span><button data-chat="${c.id}">پیام</button></div>`).join('')||'<p class="muted">مخاطبی نداری؛ شماره بازیکن‌ها را اضافه کن.</p>';list.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>{const id=b.dataset.chat;const area=$('#chat-area');area.innerHTML=`<div class="app-card"><b>گفتگو</b><div id="chat-history" class="muted">پیام‌ها در این نمونه اولیه نمایش داده می‌شوند.</div><input id="chat-text" placeholder="پیام..."><button id="chat-send">ارسال</button></div>`;$('#chat-send').onclick=()=>{const text=$('#chat-text').value.trim();if(text){socket.emit('dm-send',{to:id,text});$('#chat-text').value='';$('#chat-history').textContent='پیام ارسال شد.'}}})}
 function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-socket.on('social-updated',d=>{posts=d.posts;contacts=d.contacts;if(currentApp==='instagram')drawFeed();if(currentApp==='imessage')drawContacts()});socket.on('profile-updated',p=>{profile=p;$('#phone-model').textContent=`${p.model} · ${p.storage} · شماره: ${p.phone}`});
+socket.on('social-updated',d=>{posts=d.posts;contacts=d.contacts;if(currentApp==='instagram')drawFeed();if(currentApp==='imessage')drawContacts()});socket.on('profile-updated',p=>{
+  profile=p;$('#phone-model').textContent=`${p.model} · ${p.storage} · شماره: ${p.phone}`;
+  renderHomeApps();
+  if(pendingInstallOpen&&p.installed?.includes(pendingInstallOpen)){
+    const app=pendingInstallOpen;pendingInstallOpen=null;toast('دانلود و نصب با موفقیت انجام شد');openApp(app);
+  }
+});

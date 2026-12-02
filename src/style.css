@@ -26,3 +26,58 @@
   #touch-action { width:68px; height:68px; }
   .help { display:none; }
 }
+
+.modal-card button:disabled{opacity:.7;cursor:wait}
+
+
+/* iPhone-style lock screen */
+.phone-lockscreen{position:absolute;inset:0;color:#fff;overflow:hidden;background:linear-gradient(180deg,rgba(8,20,45,.2),rgba(4,12,30,.82)),radial-gradient(ellipse at 50% 20%,#8297c8 0,#344d79 42%,#111b36 100%);display:flex;flex-direction:column;justify-content:space-between;padding:52px 22px 30px}
+.phone-lockscreen:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 20% 65%,rgba(80,134,190,.28),transparent 42%),radial-gradient(ellipse at 85% 30%,rgba(177,196,231,.2),transparent 38%);pointer-events:none}
+.lock-close{position:absolute;top:44px;right:18px;border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:50%;width:30px;height:30px;font-size:20px;z-index:2}
+.lock-top,.lock-bottom{position:relative;text-align:center;z-index:1}
+#lock-date{font-size:15px;font-weight:600;letter-spacing:.2px;text-shadow:0 2px 8px #111}
+.lock-clock{font-size:clamp(76px,19vw,108px);font-weight:200;line-height:1.04;letter-spacing:-5px;font-variant-numeric:tabular-nums;text-shadow:0 4px 18px rgba(0,0,0,.2);direction:ltr}
+.lock-notice{font-size:12px;color:rgba(255,255,255,.8);margin-bottom:20px}
+.unlock-phone{width:100%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.17);backdrop-filter:blur(16px);color:#fff;border-radius:24px;padding:13px;font-size:14px}
+.phone-passcode{position:absolute;inset:0;background:linear-gradient(160deg,#f3f5fb,#dce3f0);color:#172033;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.passcode-title{font-size:24px;font-weight:700}
+.phone-passcode p{font-size:13px;color:#667085}
+#phone-passcode-input{width:100%;margin:16px 0 8px;border:1px solid #c9d1df;border-radius:14px;padding:13px;text-align:center;font-size:18px;direction:ltr;background:#fff;color:#111}
+#passcode-submit{width:100%;border:0;border-radius:14px;padding:13px;background:#1677ee;color:white;font-weight:700}
+.passcode-error{min-height:22px;font-size:12px;color:#697586;margin-bottom:12px}
+.passcode-cancel{border:0;background:transparent;color:#2477d4;margin-top:12px}
+#phone-home,#app-screen{background:linear-gradient(160deg,#dce9f8,#f2e7e2 65%,#e4e6f4)}
+
+/* Instagram-inspired feed */
+.ig-topbar{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 13px;border-bottom:1px solid #e8e8e8;color:#161616;font-size:22px}
+.ig-wordmark{font-family:Georgia,serif;font-style:italic;font-size:25px;letter-spacing:-1px}
+.ig-stories{display:flex;gap:12px;overflow-x:auto;padding:13px 3px 12px;border-bottom:1px solid #eee;scrollbar-width:none}
+.ig-stories::-webkit-scrollbar{display:none}
+.ig-story,.ig-story-add{flex:0 0 62px;width:62px;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;color:#222;padding:0}
+.ig-story small,.ig-story-add small{font-size:10px;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ig-story-ring{width:58px;height:58px;border-radius:50%;padding:3px;display:grid;place-items:center;background:linear-gradient(35deg,#ffc900,#ff3040,#c13584,#833ab4)}
+.ig-story-ring b,.ig-story-ring img{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;object-fit:cover;background:#fff;color:#833ab4;border:2px solid #fff;font-size:22px}
+.ig-composer{padding:12px 4px;border-bottom:7px solid #f3f3f3}
+.ig-compose-head,.ig-post-head{display:flex;align-items:center;gap:9px;padding:4px 0 9px;color:#171717;font-size:13px}
+.ig-avatar{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(35deg,#ffc900,#f04,#833ab4);color:#fff;font-weight:700}
+.ig-composer textarea{width:100%;resize:vertical;min-height:52px;border:0;outline:0;background:transparent;color:#222;font:inherit;font-size:13px;padding:8px 0}
+.ig-photo-pick{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;border:1px solid #ddd;border-radius:9px;color:#2879c7;font-size:12px;cursor:pointer;margin:4px 0}
+.ig-preview img{max-width:100%;max-height:210px;object-fit:contain;border-radius:10px;margin:6px 0}
+.ig-share{border:0;border-radius:8px;background:#3797f0;color:white;font-weight:700;padding:9px 16px;font-size:12px}
+.ig-feed-label{padding:12px 5px 5px;font-weight:700;font-size:13px;color:#222}
+.ig-post{padding:10px 0 14px;border-bottom:7px solid #f3f3f3;color:#171717}
+.ig-post-head{padding:3px 8px 9px}
+.ig-more{margin-right:auto;letter-spacing:2px}
+.ig-post-image{width:100%;max-height:370px;object-fit:contain;background:#111;display:block}
+.ig-post-actions{display:flex;align-items:center;gap:15px;padding:9px 10px 3px}
+.ig-post-actions button{border:0;background:none;font-size:24px;color:#151515;padding:0}
+.ig-post-actions span{margin-right:auto;font-size:20px}
+.ig-likes,.ig-caption,.ig-comment{padding:2px 10px;font-size:12px;line-height:1.7}
+.ig-caption b,.ig-comment b{margin-left:4px}
+.ig-time{display:block;color:#9a9a9a;padding:6px 10px 0;font-size:9px;letter-spacing:.4px}
+.ig-empty{padding:22px;text-align:center}
+.ig-bottom-nav{position:sticky;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid #eee;display:flex;justify-content:space-around;padding:12px 0;font-size:20px;color:#161616}
+.ig-story-modal{position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:18px}
+.ig-story-dialog{width:100%;background:#fff;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;color:#222}
+.ig-story-dialog textarea{min-height:65px;border:1px solid #ddd;border-radius:10px;padding:10px;font:inherit}
+.ig-cancel{border:0;background:transparent;color:#777;padding:8px}
