@@ -2,7 +2,7 @@
 <style>
 body{margin:0;overflow:hidden;font-family:Tahoma,system-ui,sans-serif;background:#9fd3f5;color:#fff}canvas{display:block}
 #hud{position:fixed;top:10px;right:10px;background:#0008;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.8;z-index:3}
-#hint{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#000a;padding:8px 18px;border-radius:20px;font-size:15px;display:none;z-index:3}
+#minimap{position:fixed;top:10px;left:10px;width:154px;height:154px;border:2px solid #ffffffaa;border-radius:50%;background:#101820cc;z-index:4;box-shadow:0 3px 14px #0008}#econ{position:fixed;top:172px;left:10px;background:#000a;padding:7px 11px;border-radius:10px;z-index:4;font-size:13px}#jobbox{position:fixed;bottom:14px;left:10px;background:#101820dd;padding:9px 12px;border-radius:12px;z-index:4;font-size:12px;max-width:210px}#bizPanel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0009;z-index:15}#bizPanel>div{background:#f5f5f7;color:#222;border-radius:18px;padding:18px;width:min(330px,88vw);max-height:80vh;overflow:auto}#bizPanel button{border:0;border-radius:10px;padding:10px;margin:5px;background:#147efb;color:white;font:inherit}#hint{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#000a;padding:8px 18px;border-radius:20px;font-size:15px;display:none;z-index:3}
 #tt{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#111e;padding:10px 18px;border-radius:14px;display:none;z-index:9}
 #ov{position:fixed;inset:0;background:linear-gradient(#1b2b4b,#4b78a8);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;z-index:20}
 #ov input,#ov button{font:inherit;font-size:18px;padding:12px 20px;border-radius:12px;border:0}#ov button{background:#ffb703;font-weight:700;cursor:pointer}
@@ -57,7 +57,7 @@ canvas{touch-action:none}#scr input,#scr textarea{font-size:16px!important;-webk
 .rt{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#e11;padding:4px 14px;border-radius:12px;font-weight:700;color:#fff}
 </style></head><body>
 <div id="ov"><h1>🏙️ شهر آزاد</h1><input id="nm" maxlength="14" placeholder="اسمت رو بنویس"><button onclick="start()">ورود به بازی</button></div>
-<div id="hud"></div><div id="hint"></div><div id="tt"></div><div id="ph"><div id="scr"></div></div><div id="tc" style="display:none"><div id="js"><i id="jk"></i></div><div id="bt"><b id="bf">🚪</b><b id="bp">📱</b><b id="bb">🛑</b><b id="br">🏃</b></div></div>
+<div id="hud"></div><canvas id="minimap" width="308" height="308"></canvas><div id="econ">💵 $100</div><div id="jobbox">🎯 کارها و مأموریت‌ها<br><button onclick="startMission('delivery')">پیک · $35</button><button onclick="startMission('barista')">باریستا · $25</button><button onclick="startMission('shop')">فروشنده · $30</button></div><div id="bizPanel"><div id="bizContent"></div></div><div id="hint"></div><div id="tt"></div><div id="ph"><div id="scr"></div></div><div id="tc" style="display:none"><div id="js"><i id="jk"></i></div><div id="bt"><b id="bf">🚪</b><b id="bp">📱</b><b id="bb">🛑</b><b id="br">🏃</b><b id="be" onclick="interact()">🚪</b></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -130,12 +130,35 @@ function build(){
  const wc=document.createElement('canvas');wc.width=wc.height=128;x=wc.getContext('2d');x.fillStyle='#c8ccd2';x.fillRect(0,0,128,128);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=rr()<.3?'#ffe9a8':'#2f4a66';x.fillRect(i*32+5,j*32+6,22,20)}
  const wt=new THREE.CanvasTexture(wc);wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.encoding=THREE.sRGBEncoding;wt.anisotropy=8;
  const tp=[];
- for(let i=-4;i<4;i++)for(let j=-4;j<4;j++){const cx=(i+.5)*60,cz=(j+.5)*60,park=rr()<.18;
+ for(let i=-4;i<4;i++)for(let j=-4;j<4;j++){const cx=(i+.5)*60,cz=(j+.5)*60,reserved=(i===2&&j===2)||(i===-3&&j===2),park=reserved||rr()<.18;
   sc.add(add(BX,M(park?0x5f9a4a:0x9a9d99),cx,.06,cz,48,.12,48));
   if(!park)for(let q=0;q<4;q++){if(rr()<.15)continue;const w=14+rr()*8,d=14+rr()*8,hh=(i>-2&&i<1&&j>-2&&j<1?35+rr()*45:10+rr()*28),bx=cx+(q%2?1:-1)*12,bz=cz+(q>1?1:-1)*12;
    const gm=new THREE.BoxGeometry(w,hh,d),uv=gm.attributes.uv;for(let f=0;f<6;f++)for(let v=0;v<4;v++){const n=f*4+v,a=f<2?d:w,b=f<4&&f>1?d:hh;uv.setXY(n,uv.getX(n)*a/20,uv.getY(n)*(f<2||f>3?hh:d)/16)}
    const m=new THREE.Mesh(gm,M(new THREE.Color().setHSL(.08+rr()*.1,.15,.75+rr()*.2),{map:wt}));m.position.set(bx,hh/2,bz);m.castShadow=m.receiveShadow=true;sc.add(m);boxes.push({x:bx,z:bz,hw:w/2,hd:d/2})}
-  for(let t=0;t<(park?(T?9:22):(T?3:6));t++)tp.push([cx+(rr()-.5)*(park?44:46),cz+(rr()-.5)*(park?44:46),.8+rr()*.7])}
+  for(let t=0;t<(reserved?0:park?(T?9:22):(T?3:6));t++)tp.push([cx+(rr()-.5)*(park?44:46),cz+(rr()-.5)*(park?44:46),.8+rr()*.7])}
+ // A dedicated, collision-reserved commercial block and walkable indoor shopping arcade.
+ const wallMat=M(0xe4e8ef),floorMat=M(0xb9c2ce),glassMat=M(0x75b9d8,{transparent:true,opacity:.48}),signMat=M(0x183a62);
+ const shopBox=(x,z,hw,hd)=>boxes.push({x,z,hw,hd});
+ // Exterior mall: open entrance facing the avenue at z=126.
+ sc.add(add(BX,floorMat,150,.12,150,42,.24,42));
+ sc.add(add(BX,wallMat,129,5,150,1,10,42));shopBox(129,150,.6,21);
+ sc.add(add(BX,wallMat,171,5,150,1,10,42));shopBox(171,150,.6,21);
+ sc.add(add(BX,wallMat,150,5,171,42,10,1));shopBox(150,171,21,.6);
+ sc.add(add(BX,wallMat,137,5,129,16,10,1));shopBox(137,129,8,.6);
+ sc.add(add(BX,wallMat,163,5,129,16,10,1));shopBox(163,129,8,.6);
+ sc.add(add(BX,wallMat,150,10.2,150,42,1,42)); // roof slab
+ const mallSign=label('مرکز خرید شهر');mallSign.position.set(150,12,126);mallSign.scale.set(8,2,1);sc.add(mallSign);
+ // Interior destination is a separate reserved block, with open storefronts and counters.
+ sc.add(add(BX,floorMat,-150,.12,150,42,.24,42));
+ [[-171,150,1,42],[-129,150,1,42],[-150,171,42,1],[-150,129,42,1]].forEach(([x,z,w,d])=>{sc.add(add(BX,wallMat,x,5,z,w,10,d));shopBox(x,z,w/2,d/2)});
+ const shop=(name,x,z,color)=>{const back=add(BX,wallMat,x,3.8,z-7,18,7,1);sc.add(back);shopBox(x,z-7,9,.6);
+  sc.add(add(BX,signMat,x,7.8,z-6.2,15,1.3,.35));
+  const tag=label(name);tag.position.set(x,8.1,z-6);tag.scale.set(5,1.1,1);sc.add(tag);
+  sc.add(add(BX,M(color),x,1.2,z-2,7,.6,1.2));
+ };
+ shop('فروشگاه موبایل',-160,140,0x3c82c4);shop('کافه',-140,140,0x9b6845);
+ shop('رستوران',-160,160,0xc45c36);shop('پاساژ لباس',-140,160,0x9b6ac8);
+ const plaza=label('ورودی مرکز خرید');plaza.position.set(150,3,124);plaza.scale.set(5,1,1);sc.add(plaza);
  const tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.3,3,6),M(0x6b4a2b),tp.length),lf=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.8,1),M(0x2f7d32),tp.length),o=new THREE.Object3D();
  tp.forEach((p,i)=>{o.position.set(p[0],1.5*p[2],p[1]);o.scale.setScalar(p[2]);o.updateMatrix();tr.setMatrixAt(i,o.matrix);o.position.y=4.2*p[2];o.updateMatrix();lf.setMatrixAt(i,o.matrix)});
  tr.castShadow=lf.castShadow=true;sc.add(tr,lf);npcs()}
@@ -171,18 +194,53 @@ function start(){document.activeElement&&document.activeElement.blur();const n=$
  sk.on('connect',()=>sk.emit('join',{cid,name:n}));
  sk.on('init',d=>{gameClock.start=performance.now();me=d.me;pinCode=localStorage['phonePin'+cid]||me.name;cars=d.cars;pl={};d.pl.forEach(p=>pl[p.id]=p);posts=d.posts;stories=d.stories;msgs=d.msgs;lp.x=me.x;lp.z=me.z;if(!ready){ready=1;build();loop()}sk.emit('world',boxes);carsU();$('#ov').style.display='none';
   $('#hud').innerHTML=`<span id='clockHud'>${gameTimeString()}</span><br>👤 ${esc(me.name)}<br>📱 ${me.model} · ${me.gb>=1024?'1 TB':me.gb+' GB'}<br><small>WASD حرکت · Shift دویدن · کشیدن ماوس: دوربین<br>F سوار/پیاده · Space ترمز · P گوشی</small>`;
-  if(d.isNew)toast('🎁 یه ماشین هدیه گرفتی! نزدیک خودته ('+(T?'🚪':'F')+')')});
+  $('#econ').textContent='💵 $'+(me.money||100);if(d.isNew)toast('🎁 یه ماشین هدیه گرفتی! نزدیک خودته ('+(T?'🚪':'F')+')')});
  sk.on('pl',a=>{const old=pl[me.id];pl={};a.forEach(p=>pl[p.id]=p);const n=pl[me.id];if(old&&old.car&&n&&!n.car){lp.x=n.x;lp.z=n.z;const oc=cars[old.car];if(oc){oc.v=0;oc.st=0}}rr2()});
  sk.on('cars',c=>{const mp=pl[me.id],mine=mp&&mp.car&&mp.seat==='d'?mp.car:null,o=mine&&cars[mine];if(o)Object.assign(c[mine],{x:o.x,z:o.z,r:o.r,v:o.v,st:o.st});cars=c;carsU()});
- sk.on('mv',d=>{const p=pl[d.id];if(p)Object.assign(p,d)});
+ sk.on('mv',d=>{const p=pl[d.id];if(p)Object.assign(p,d)});sk.on('balance',d=>{me.money=d.money;$('#econ').textContent='💵 $'+me.money;if(d.reason)toast(d.reason)});sk.on('shopResult',d=>{if(d.ok){me.model=d.model;me.money=d.money;$('#econ').textContent='💵 $'+me.money;toast('گوشی جدید خریداری شد: '+d.model);closeBusiness()}else toast(d.reason||'خرید انجام نشد')});
  sk.on('c1',d=>{const c=cars[d.id];if(c)Object.assign(c,d)});
  sk.on('ph',d=>{const p=pl[d.id];if(p)p.ph=d.v});sk.on('posts',p=>{posts=p;rr2()});sk.on('stories',p=>{stories=p;rr2()});
  sk.on('msg',m=>{msgs.push(m);const my=m.k==='ig'?me.name:me.num;if(m.from!==my)toast('📩 پیام جدید از '+(m.k==='im'?(ct[m.from]||fmt(m.from)):m.from));rr2()})}
 function carsU(){for(const id in cars){if(!cm[id]){cm[id]=carMesh(cars[id].color);cm[id].position.set(cars[id].x,0,cars[id].z);cm[id].rotation.y=cars[id].r;sc.add(cm[id])}}}
 const rr2=()=>{if($('#ph').classList.contains('on'))render()};
+// ---------- city businesses, jobs and mini-map ----------
+let missionActive=false,missionKind='delivery';
+const businessPoints=[{name:'مرکز خرید',x:150,z:126},{name:'فروشگاه موبایل',x:-160,z:140},{name:'کافه',x:-140,z:140},{name:'رستوران',x:-160,z:160},{name:'پاساژ لباس',x:-140,z:160}];
+function startMission(kind='delivery'){missionKind=kind;missionActive=true;const m={delivery:['بسته را به کافه برسان',35],barista:['سفارش مشتری را به کافه برسان',25],shop:['به فروشگاه لباس برو و شیفت را تمام کن',30]}[kind];toast('🎯 '+m[0]);$('#jobbox').innerHTML='🎯 '+m[0]+'<br>پاداش: $'+m[1];}
+function interact(){
+ const x=lp.x,z=lp.z;
+ if(Math.hypot(x-150,z-126)<9){lp.x=-150;lp.z=134;sk.emit('mv',{x:lp.x,z:lp.z,r:lp.r,a:0});toast('به مرکز خرید خوش آمدی');return}
+ if(Math.hypot(x+150,z-126)<8){lp.x=150;lp.z=120;sk.emit('mv',{x:lp.x,z:lp.z,r:lp.r,a:0});toast('از مرکز خرید خارج شدی');return}
+ if(missionActive&&((missionKind==='shop'&&Math.hypot(x+140,z-160)<8)||(missionKind!=='shop'&&Math.hypot(x+140,z-140)<8))){sk.emit('jobComplete',{kind:missionKind});missionActive=false;$('#jobbox').innerHTML='🎯 کار تمام شد! پول به حسابت اضافه می‌شود.';return}
+ if(Math.hypot(x+160,z-140)<8){openBusiness('phone');return}
+ if(Math.hypot(x+140,z-140)<8){openBusiness('cafe');return}
+ if(Math.hypot(x+160,z-160)<8){openBusiness('restaurant');return}
+ if(Math.hypot(x+140,z-160)<8){openBusiness('clothes');return}
+
+}
+function openBusiness(k){
+ const names={phone:'فروشگاه گوشی',cafe:'کافه شهر',restaurant:'رستوران شهر',clothes:'پاساژ لباس'};
+ let body=`<h3>${names[k]}</h3><p>💵 موجودی: $${me.money||100}</p>`;
+ if(k==='phone'){const models=[['iPhone 17 Pro',650],['iPhone 17 Pro Max',750],['iPhone 16',480],['Samsung Galaxy S26',620],['Google Pixel 10',540]];body+='<p>مدل گوشی مورد علاقه‌ات را بخر:</p>'+models.map(([n,p])=>`<p>${n} — $${p} <button onclick="buyPhone('${n}')">خرید</button></p>`).join('')}
+ else if(k==='cafe')body+='<p>☕ قهوه $5 · 🥐 کروسان $7</p><button onclick="buyFood(5)">خرید قهوه $5</button><button onclick="buyFood(7)">خرید کروسان $7</button>';
+ else if(k==='restaurant')body+='<p>🍔 برگر $12 · 🍕 پیتزا $15</p><button onclick="buyFood(12)">خرید برگر $12</button><button onclick="buyFood(15)">خرید پیتزا $15</button>';
+ else body+='<p>👕 تی‌شرت $20 · 👟 کفش $35</p><button onclick="buyFood(20)">خرید تی‌شرت $20</button><button onclick="buyFood(35)">خرید کفش $35</button>';
+ body+='<p><button onclick="closeBusiness()">بستن</button></p>';$('#bizContent').innerHTML=body;$('#bizPanel').style.display='flex';
+}
+function closeBusiness(){$('#bizPanel').style.display='none'}
+function buyPhone(n){sk.emit('buyPhone',n)}
+function buyFood(cost){sk.emit('buyFood',cost)}
+function drawMiniMap(){
+ const c=$('#minimap');if(!c||!me)return;const x=c.getContext('2d'),w=c.width,h=c.height,cx=w/2,cy=h/2,scale=0.52;
+ x.clearRect(0,0,w,h);x.fillStyle='#182a31';x.beginPath();x.arc(cx,cy,150,0,Math.PI*2);x.fill();x.save();x.beginPath();x.arc(cx,cy,150,0,Math.PI*2);x.clip();
+ x.strokeStyle='#68757b';x.lineWidth=7;for(let p=-4;p<=4;p++){x.beginPath();x.moveTo(cx+(p*60-lp.x)*scale,0);x.lineTo(cx+(p*60-lp.x)*scale,h);x.stroke();x.beginPath();x.moveTo(0,cy+(p*60-lp.z)*scale);x.lineTo(w,cy+(p*60-lp.z)*scale);x.stroke()}
+ businessPoints.forEach(b=>{const px=cx+(b.x-lp.x)*scale,py=cy+(b.z-lp.z)*scale;x.fillStyle='#ffc857';x.beginPath();x.arc(px,py,5,0,7);x.fill()});
+ Object.values(pl).filter(p=>p.on&&p.id!==me.id).forEach(p=>{const px=cx+(p.x-lp.x)*scale,py=cy+(p.z-lp.z)*scale;x.fillStyle='#48e0ff';x.beginPath();x.arc(px,py,5,0,7);x.fill()});
+ x.fillStyle='#fff';x.beginPath();x.arc(cx,cy,7,0,7);x.fill();x.strokeStyle='#ffce55';x.lineWidth=2;x.stroke();x.restore();
+}
 // ---------- input ----------
-const KM={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyF:'f',KeyP:'p',Space:' ',ShiftLeft:'shift',ShiftRight:'shift',ArrowUp:'arrowup',ArrowDown:'arrowdown',ArrowLeft:'arrowleft',ArrowRight:'arrowright',Escape:'escape'};
-onkeydown=e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)||!me)return;const k=KM[e.code]||e.key.toLowerCase();keys[k]=1;if(k==='f')fkey();if(k==='p')tph();if(k==='escape')setPh(false)};
+const KM={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyF:'f',KeyP:'p',KeyE:'e',Space:' ',ShiftLeft:'shift',ShiftRight:'shift',ArrowUp:'arrowup',ArrowDown:'arrowdown',ArrowLeft:'arrowleft',ArrowRight:'arrowright',Escape:'escape'};
+onkeydown=e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName)||!me)return;const k=KM[e.code]||e.key.toLowerCase();keys[k]=1;if(k==='f')fkey();if(k==='p')tph();if(k==='e')interact();if(k==='escape')setPh(false)};
 onkeyup=e=>keys[KM[e.code]||e.key.toLowerCase()]=0;
 let dp=null,lx=0,ly=0;R.domElement.onpointerdown=e=>{dp=e.pointerId;lx=e.clientX;ly=e.clientY;drag=1};onpointerup=onpointercancel=e=>{if(e.pointerId===dp){dp=null;drag=0}};
 onpointermove=e=>{if(e.pointerId===dp){cy-=(e.clientX-lx)*.006;cp=clamp(cp+(e.clientY-ly)*.005,-.1,1.2);lx=e.clientX;ly=e.clientY}};
@@ -194,7 +252,7 @@ function jm(t){const q=js.getBoundingClientRect(),dx=t.clientX-q.left-q.width/2,
 js.ontouchstart=e=>{e.preventDefault();jt=e.changedTouches[0].identifier;jm(e.changedTouches[0])};
 js.ontouchmove=e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===jt)jm(t)};
 js.ontouchend=js.ontouchcancel=e=>{jt=null;jx=jy=0;jk.style.transform=''};
-$('#bf').onclick=()=>fkey();$('#bp').onclick=()=>tph();
+$('#bf').onclick=()=>fkey();$('#bp').onclick=()=>tph();if($('#be'))$('#be').onclick=()=>interact();
 $('#bb').onpointerdown=e=>{e.preventDefault();keys[' ']=1;e.target.classList.add('on')};$('#bb').onpointerup=$('#bb').onpointercancel=e=>{keys[' ']=0;e.target.classList.remove('on')};
 $('#br').onpointerdown=e=>{e.preventDefault();keys.shift=!keys.shift;e.target.classList.toggle('on',!!keys.shift)};
 // ---------- loop ----------
@@ -249,8 +307,8 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05
  hemi.intensity=.16+daylight*.95;sun.intensity=.08+daylight*1.65;
  streetLamps.forEach(l=>{const near=(l.light.parent.position.x-tg.x)**2+(l.light.parent.position.z-tg.z)**2<78*78;l.light.visible=night&&near;l.light.intensity=night&&near?1.65:0;l.bulb.emissiveIntensity=night?2.2:0});
  phoneFlash.intensity=flashlightOn?4.5:0;
- const h=$('#hint');if(!mc){const n=nearCar();h.style.display=n?'block':'none';h.textContent=(T?'🚪 ':'F — ')+'سوار ماشین شو'}else{h.style.display='block';h.textContent=(T?'🚪 ':'F — ')+'پیاده شو'+(mp.seat==='p'?' (سرنشین)':'')}
- if($('#clockHud'))$('#clockHud').textContent=gameTimeString();if($('#phoneClock'))$('#phoneClock').textContent=gameTimeString();if($('#lockClock'))$('#lockClock').textContent=gameTimeString();R.render(sc,cam);if(rcv)rcx.drawImage(R.domElement,0,0,rcv.width,rcv.height);if(snap){snap=0;grab()}}
+ const h=$('#hint');if(!mc){const n=nearCar(),bnear=Math.hypot(lp.x-150,lp.z-126)<9||businessPoints.some(b=>Math.hypot(lp.x-b.x,lp.z-b.z)<8);h.style.display=(n||bnear)?'block':'none';h.textContent=bnear?'E — ورود / تعامل':(T?'🚪 ':'F — ')+'سوار ماشین شو'}else{h.style.display='block';h.textContent=(T?'🚪 ':'F — ')+'پیاده شو'+(mp.seat==='p'?' (سرنشین)':'')}
+ if($('#clockHud'))$('#clockHud').textContent=gameTimeString();drawMiniMap();if($('#phoneClock'))$('#phoneClock').textContent=gameTimeString();if($('#lockClock'))$('#lockClock').textContent=gameTimeString();R.render(sc,cam);if(rcv)rcx.drawImage(R.domElement,0,0,rcv.width,rcv.height);if(snap){snap=0;grab()}}
 // ---------- phone ----------
 let snap=0,selfie=false,rcv=null,rcx=null,mr=null,rch=[],gdb=null;const cs={m:'p',rec:0,sec:0},gal={items:[],sel:null};
 function gopen(){const q=indexedDB.open('fc-gal',1);q.onupgradeneeded=()=>q.result.createObjectStore('i',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>{gdb=q.result;gdb.transaction('i').objectStore('i').getAll().onsuccess=e=>{gal.items=e.target.result.map(x=>(x.url=URL.createObjectURL(x.b),x));rr2()}}}

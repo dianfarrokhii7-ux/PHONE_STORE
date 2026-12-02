@@ -4,7 +4,7 @@ const U={},S={},B={},C={},N={},posts=[],stories=[],msgs=[];let nid=1,pid=1,world
 const rnd=a=>a[Math.random()*a.length|0],ri=(a,b)=>a+(Math.random()*(b-a+1)|0);
 const COL=[0xc0392b,0x2980b9,0x27ae60,0xf1c40f,0x8e44ad,0xecf0f1,0x1c1c1c,0xe67e22];
 const gb=()=>{const r=Math.random();return r<.4?128:r<.7?256:r<.9?512:1024};
-const list=()=>Object.values(U).map(u=>({id:u.id,name:u.name,on:u.on,car:u.car,seat:u.seat,x:u.x,z:u.z,r:u.r,a:0,ph:u.ph}));
+const list=()=>Object.values(U).map(u=>({id:u.id,name:u.name,on:u.on,car:u.car,seat:u.seat,x:u.x,z:u.z,r:u.r,a:0,ph:u.ph,money:u.money||0}));
 const pub=m=>({k:m.k,from:m.from,to:m.to,text:m.text,t:m.t});
 const IMG=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
 const cl=(s,n)=>String(s||'').slice(0,n);
@@ -14,7 +14,7 @@ io.on('connection',s=>{let u;
  s.on('join',d=>{const cid=cl(d&&d.cid,40);if(!cid)return;let nw=0;u=U[cid];
   if(!u){nw=1;let name=cl(d.name,14).replace(/[<>&"']/g,'')||'Player';while(Object.values(U).some(x=>x.name===name))name+=ri(0,9);
    const n='+1555'+ri(1000000,9999999),x=ri(-3,3)*60,z=ri(-3,3)*60;
-   u=U[cid]={id:nid++,name,model:rnd(['iPhone 17 Pro','iPhone 17 Pro Max']),gb:gb(),num:n,apps:[],x:x+3,z:z+10,r:0,on:0,car:null,seat:null};
+   u=U[cid]={id:nid++,name,model:rnd(['iPhone 17 Pro','iPhone 17 Pro Max']),gb:gb(),num:n,apps:[],x:x+3,z:z+10,r:0,on:0,car:null,seat:null,money:100,drivePay:0};
    N[n]=u;C['c'+u.id]={id:'c'+u.id,x:x,z:z+13,r:0,v:0,st:0,color:rnd(COL),d:null,p:null}}
   u.on=1;u.ph=false;S[u.id]=s;B[u.id]=u;
   s.emit('init',{me:u,cars:C,pl:list(),posts,stories,msgs:msgs.filter(m=>m.f===u.id||m.tc===u.id).map(pub),isNew:nw});
@@ -33,6 +33,9 @@ io.on('connection',s=>{let u;
  s.on('post',mk(posts,40));s.on('story',mk(stories,30));
  s.on('like',g(id=>{const p=posts.find(p=>p.id===id);if(!p)return;const i=p.likes.indexOf(u.name);i<0?p.likes.push(u.name):p.likes.splice(i,1);io.emit('posts',posts)}));
  s.on('comment',g(d=>{const p=posts.find(p=>p.id===d.id),t=cl(d.text,150);if(!p||!t)return;p.cm.push({by:u.name,text:t});io.emit('posts',posts)}));
+ s.on('jobComplete',g(d=>{const targets={delivery:{x:-140,z:140,pay:35},barista:{x:-140,z:140,pay:25},shop:{x:-140,z:160,pay:30}};const q=targets[d&&d.kind];if(!q||Math.hypot(u.x-q.x,u.z-q.z)>9)return;u.money=(u.money||0)+q.pay;s.emit('balance',{money:u.money,reason:'کار انجام شد'});io.emit('pl',list())}));
+ s.on('buyFood',g(cost=>{cost=+cost;if(![5,7,12,15,20,35].includes(cost)||u.money<cost)return s.emit('shopResult',{ok:false,reason:'پول کافی نیست'});u.money-=cost;s.emit('balance',{money:u.money,reason:'خرید انجام شد'});io.emit('pl',list())}));
+ s.on('buyPhone',g(model=>{const prices={'iPhone 17 Pro':650,'iPhone 17 Pro Max':750,'iPhone 16':480,'Samsung Galaxy S26':620,'Google Pixel 10':540};const cost=prices[model];if(!cost||u.money<cost)return s.emit('shopResult',{ok:false,reason:'پول کافی نیست'});u.money-=cost;u.model=model;s.emit('shopResult',{ok:true,model,money:u.money});io.emit('pl',list())}));
  s.on('lookup',(n,cb)=>{const r=N[cl(n,16)];typeof cb==='function'&&cb(r?{name:r.name}:null)});
  s.on('app',g(a=>{if(['ig','im'].includes(a)&&!u.apps.includes(a))u.apps.push(a)}));
  s.on('msg',(d,cb)=>{if(!u||typeof cb!=='function')return;const text=cl(d.text,500),k=d.k==='im'?'im':'ig';if(!text)return cb(false);
@@ -46,6 +49,8 @@ io.on('connection',s=>{let u;
 setInterval(()=>{
  for(const c of Object.values(C)){
   if(!c.d)continue;
+  const driver=Object.values(U).find(u=>u.id===c.d);
+  if(driver&&Math.abs(c.v||0)>1){driver.drivePay=(driver.drivePay||0)+.05;if(driver.drivePay>=30){driver.drivePay-=30;driver.money=(driver.money||0)+5;S[driver.id]&&S[driver.id].emit('balance',{money:driver.money,reason:'پاداش رانندگی +$5'});}}
   const dt=.05,inp=c.input||{};
   let v=Number.isFinite(c.v)?c.v:0;
   if(inp.f)v+=(v<0?30:15)*dt;else if(inp.b)v-=(v>0?30:11)*dt;
