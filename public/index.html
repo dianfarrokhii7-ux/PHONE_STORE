@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>شهر آزاد</title>
 <style>
 body{margin:0;overflow:hidden;font-family:Tahoma,system-ui,sans-serif;background:#9fd3f5;color:#fff}canvas{display:block}
-#hud{position:fixed;top:10px;right:10px;background:#0008;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.8;z-index:3}
+#viewBtn{position:fixed;top:174px;right:10px;z-index:6;border:1px solid #ffffff66;border-radius:12px;padding:9px 13px;background:#101820dd;color:white;font:inherit;font-size:12px;cursor:pointer}#carHud{position:fixed;top:214px;right:10px;z-index:4;background:#101820dd;color:#fff;padding:7px 10px;border-radius:10px;font-size:12px;display:none}#hud{position:fixed;top:10px;right:10px;background:#0008;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.8;z-index:3}
 #minimap{position:fixed;top:10px;left:10px;width:154px;height:154px;border:2px solid #ffffffaa;border-radius:50%;background:#101820cc;z-index:4;box-shadow:0 3px 14px #0008}#econ{position:fixed;top:172px;left:10px;background:#000a;padding:7px 11px;border-radius:10px;z-index:4;font-size:13px}#jobbox{position:fixed;bottom:14px;left:10px;background:#101820dd;padding:9px 12px;border-radius:12px;z-index:4;font-size:12px;max-width:210px}#bizPanel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0009;z-index:15}#bizPanel>div{background:#f5f5f7;color:#222;border-radius:18px;padding:18px;width:min(330px,88vw);max-height:80vh;overflow:auto}#bizPanel button{border:0;border-radius:10px;padding:10px;margin:5px;background:#147efb;color:white;font:inherit}#hint{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#000a;padding:8px 18px;border-radius:20px;font-size:15px;display:none;z-index:3}
 #tt{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#111e;padding:10px 18px;border-radius:14px;display:none;z-index:9}
 #ov{position:fixed;inset:0;background:linear-gradient(#1b2b4b,#4b78a8);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;z-index:20}
@@ -57,7 +57,7 @@ canvas{touch-action:none}#scr input,#scr textarea{font-size:16px!important;-webk
 .rt{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#e11;padding:4px 14px;border-radius:12px;font-weight:700;color:#fff}
 </style></head><body>
 <div id="ov"><h1>🏙️ شهر آزاد</h1><input id="nm" maxlength="14" placeholder="اسمت رو بنویس"><button onclick="start()">ورود به بازی</button></div>
-<div id="hud"></div><canvas id="minimap" width="308" height="308"></canvas><div id="econ">💵 $100 · 🍔 100%</div><div id="jobbox">💼 برای شروع شیفت وارد محل کار شو<br>☕ کافه · 🍔 رستوران · 📱 موبایل · 👕 لباس</div><div id="bizPanel"><div id="bizContent"></div></div><div id="hint"></div><div id="tt"></div><div id="ph"><div id="scr"></div></div><div id="tc" style="display:none"><div id="js"><i id="jk"></i></div><div id="bt"><b id="bf">🚪</b><b id="bp">📱</b><b id="bb">🛑</b><b id="br">🏃</b><b id="be" onclick="interact()">🚪</b><b id="bg" onclick="attackNPC('punch')">👊</b><b id="bk" onclick="attackNPC('kick')">🦵</b><b id="bx" onclick="exitHome()">↗</b></div></div>
+<div id="hud"></div><button id="viewBtn" onclick="toggleCameraMode()">🎥 نمای اول‌شخص</button><div id="carHud">D · CITY FM</div><canvas id="minimap" width="308" height="308"></canvas><div id="econ">💵 $100 · 🍔 100%</div><div id="jobbox">💼 برای شروع شیفت وارد محل کار شو<br>☕ کافه · 🍔 رستوران · 📱 موبایل · 👕 لباس</div><div id="bizPanel"><div id="bizContent"></div></div><div id="hint"></div><div id="tt"></div><div id="ph"><div id="scr"></div></div><div id="tc" style="display:none"><div id="js"><i id="jk"></i></div><div id="bt"><b id="bf">🚪</b><b id="bp">📱</b><b id="bb">🛑</b><b id="br">🏃</b><b id="be" onclick="interact()">🚪</b><b id="bg" onclick="attackNPC('punch')">👊</b><b id="bk" onclick="attackNPC('kick')">🦵</b><b id="bx" onclick="exitHome()">↗</b></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script><script src="/socket.io/socket.io.js"></script>
 <script>
@@ -65,7 +65,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&
 const la=(a,b,t)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*t};
 let cid=localStorage.cid||(localStorage.cid=Math.random().toString(36).slice(2)+Date.now().toString(36));
 let sk,me,cars={},cm={},pl={},pm={},posts=[],stories=[],msgs=[],ready=0,boxes=[],properties=[],hotelInfo={x:150,z:-150},currentHomeId=null,policeMesh=null,angryOwner=null,wantedUntil=0,policeCaughtSent=false,ct=JSON.parse(localStorage['ct'+cid]||'{}');
-let jx=0,jy=0;const lp={x:0,z:0,r:0,a:0};let cy=0,cp=.28,drag=0,keys={};
+let treeTemplate=null,treeSpots=[],phoneTemplates={},firstPerson=false,radioOn=true,radioStation=0;let jx=0,jy=0;const lp={x:0,z:0,r:0,a:0};let cy=0,cp=.28,drag=0,keys={};
 $('#nm').value=localStorage.nm||'';
 function toast(t){const e=$('#tt');e.textContent=t;e.style.display='block';clearTimeout(e.h);e.h=setTimeout(()=>e.style.display='none',3500)}
 // ---------- THREE ----------
@@ -82,6 +82,12 @@ onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeigh
 const BX=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o));
 const add=(g,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;return o};
 if(THREE.GLTFLoader){new THREE.GLTFLoader().load('/models/iranian_zamyad.glb',g=>{zamyadTemplate=g.scene;zamyadTemplate.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});if(ready)replaceCarVisuals()},undefined,e=>console.warn('Zamyad model load failed; fallback vehicle will be used',e));}
+if(THREE.GLTFLoader){
+ const loader=new THREE.GLTFLoader();
+ loader.load('/models/tree_low_poly_lowpoly.glb',g=>{treeTemplate=g.scene;treeTemplate.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placeTreeModels()});
+ loader.load('/models/iphone_17_pro.glb',g=>{phoneTemplates.iphone=g.scene;phoneTemplates.iphone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placePhoneModels()});
+ loader.load('/models/samsung_s26_ultra.glb',g=>{phoneTemplates.samsung=g.scene;phoneTemplates.samsung.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});placePhoneModels()});
+}
 const streetLamps=[];let flashlightOn=false,phoneFlash=null,zamyadTemplate=null;let seed=11;
 function zamyadVisual(){if(!zamyadTemplate)return null;const g=zamyadTemplate.clone(true);return g}const rr=()=>(seed=seed*16807%2147483647)/2147483647;
 function build(){
@@ -177,7 +183,7 @@ function build(){
   // Interior counter and product displays; kept clear of the entrance aisle.
   sc.add(add(BX,M(color),x,1.05,z-3.1,8,.7,1.6));
   if(d.k==='phone'){
-   for(let i=0;i<5;i++)sc.add(add(BX,M([0x111827,0x3b82f6,0x9ca3af,0x111111,0x22c55e][i]),x-4+i*2,1.65,z-3.1,.65,.8,.12));
+   for(let i=0;i<5;i++)sc.add(add(BX,M(0x252a32),x-4+i*2,1.48,z-3.1,.95,.16,.75));
   } else if(d.k==='restaurant'||d.k==='cafe'){
    for(let i=0;i<2;i++){sc.add(add(BX,M(0x795548),x-4+i*8,.9,z+1,2.4,.5,2.4));sc.add(add(BX,M(0x795548),x-4+i*8,1.5,z+1,.18,.8,.18));}
   } else {
@@ -214,9 +220,9 @@ function build(){
  propertyBuildings.forEach(p=>standaloneBuilding(p.x,p.z,p.w,p.d,p.h,p.title,'south',0x4d8b66));
  standaloneBuilding(150,-150,22,24,11,'هتل گرند سیتی','south',0x9c783b);
  standaloneBuilding(-90,-90,20,18,8,'کلانتری شهر','south',0x365b85);
- const tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.3,3,6),M(0x6b4a2b),tp.length),lf=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.8,1),M(0x2f7d32),tp.length),o=new THREE.Object3D();
+ treeSpots=tp;const tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.3,3,6),M(0x6b4a2b),tp.length),lf=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.8,1),M(0x2f7d32),tp.length),o=new THREE.Object3D();
  tp.forEach((p,i)=>{o.position.set(p[0],1.5*p[2],p[1]);o.scale.setScalar(p[2]);o.updateMatrix();tr.setMatrixAt(i,o.matrix);o.position.y=4.2*p[2];o.updateMatrix();lf.setMatrixAt(i,o.matrix)});
- tr.castShadow=lf.castShadow=true;sc.add(tr,lf);npcs()}
+ tr.castShadow=lf.castShadow=true;sc.add(tr,lf);npcs();if(treeTemplate)placeTreeModels()}
 const NP=[],NC=[];
 const perimL=(h,c)=>4*(2*h-2*c+Math.PI/2*c);
 function perim(s,h,c){const a=2*h-2*c,q=Math.PI/2*c,L=4*(a+q);s=(s%L+L)%L;
@@ -250,12 +256,13 @@ const hit=(x,z,r)=>Math.abs(x)>235||Math.abs(z)>235||boxes.some(b=>Math.abs(x-b.
 function start(){document.activeElement&&document.activeElement.blur();const n=$('#nm').value.trim()||'Player';localStorage.nm=n;sk=io();
  sk.on('connect',()=>sk.emit('join',{cid,name:n}));
  sk.on('init',d=>{gameClock.base=Number.isFinite(d.gameMinutes)?d.gameMinutes:480;gameClock.start=performance.now();me=d.me;properties=d.properties||[];hotelInfo=d.hotel||hotelInfo;me.apps=Array.isArray(me.apps)?me.apps:[];pinCode=localStorage['phonePin'+cid]||me.name;cars=d.cars;pl={};d.pl.forEach(p=>pl[p.id]=p);posts=d.posts;stories=d.stories;msgs=d.msgs;lp.x=me.x;lp.z=me.z;if(!ready){ready=1;build();loop()}sk.emit('world',boxes);carsU();$('#ov').style.display='none';
-  $('#hud').innerHTML=`<span id='clockHud'>${gameTimeString()}</span><br>👤 ${esc(me.name)}<br>📱 ${me.model} · ${me.gb>=1024?'1 TB':me.gb+' GB'}<br><small>WASD حرکت · Shift دویدن · کشیدن ماوس: دوربین<br>F سوار/پیاده · Space ترمز · P گوشی · G مشت · H لگد</small>`;
+  $('#hud').innerHTML=`<span id='clockHud'>${gameTimeString()}</span><br>👤 ${esc(me.name)}<br>📱 ${me.model} · ${me.gb>=1024?'1 TB':me.gb+' GB'}<br><small>WASD حرکت · Shift دویدن · کشیدن ماوس: دوربین<br>F سوار/پیاده · V نمای اول‌شخص · R رادیو · Space ترمز · P گوشی · G مشت · H لگد</small>`;
   $('#econ').textContent='💵 $'+(me.money||100)+' · 🍔 '+(me.hunger??100)+'%';if(d.isNew)toast('🎁 یه ماشین هدیه گرفتی! نزدیک خودته ('+(T?'🚪':'F')+')')});
  sk.on('pl',a=>{const old=pl[me.id];pl={};a.forEach(p=>pl[p.id]=p);const n=pl[me.id];if(old&&old.car&&n&&!n.car){lp.x=n.x;lp.z=n.z;const oc=cars[old.car];if(oc){oc.v=0;oc.st=0}}rr2()});
  sk.on('cars',c=>{const mp=pl[me.id],mine=mp&&mp.car&&mp.seat==='d'?mp.car:null,o=mine&&cars[mine];if(o)Object.assign(c[mine],{x:o.x,z:o.z,r:o.r,v:o.v,st:o.st});cars=c;carsU()});
  sk.on('mv',d=>{const p=pl[d.id];if(p)Object.assign(p,d)});sk.on('balance',d=>{me.money=d.money;$('#econ').textContent='💵 $'+me.money+' · 🍔 '+(me.hunger??100)+'%';if(d.reason)toast(d.reason)});sk.on('shiftStatus',d=>{if(d.error){toast(d.error);return}shiftState=d;closeBusiness();$('#jobbox').innerHTML='💼 شیفت فعال: '+esc(d.title)+'<br>تا ساعت ۲۲:۰۰ · مشتری‌ها در راه‌اند<br><button onclick="endShift()">پایان زودتر شیفت</button>';toast('شیفت شروع شد؛ منتظر مشتری‌ها باش!')});sk.on('shiftCustomer',d=>{me.money=d.money;$('#econ').textContent='💵 $'+me.money+' · 🍔 '+(me.hunger??100)+'%';toast('🛍️ '+d.customer+' '+d.item+' خرید؛ +$'+d.amount);spawnShiftVisitor(d)});sk.on('shiftEnded',d=>{shiftState=null;$('#jobbox').textContent='💼 شیفت تمام شد! می‌تونی در محل کار دیگری شیفت بگیری.';toast(d.reason||'شیفت کاری تمام شد')});sk.on('worldTime',d=>{gameClock.base=d.minutes;gameClock.start=performance.now()});sk.on('hunger',d=>{me.hunger=d.value;$('#econ').textContent='💵 $'+(me.money||0)+' · 🍔 '+me.hunger+'%'});sk.on('shiftAway',d=>toast(d.message));
  sk.on('propertyResult',d=>{if(!d.ok){toast(d.reason);return}if(d.houses)me.houses=d.houses;if(d.money!=null)me.money=d.money;toast(d.owned?'این ملک قبلاً مال توست.':'🏠 خانه خریداری شد؛ آدرس ذخیره شد!');closeBusiness();$('#econ').textContent='💵 $'+me.money+' · 🍔 '+(me.hunger??100)+'%'});
+ sk.on('homeTravel',d=>{if(d.error){toast(d.error);return}lp.x=d.x;lp.z=d.z;lp.r=d.r||0;currentHomeId=null;me.inHome=null;if(d.carId&&cars[d.carId]){Object.assign(cars[d.carId],{x:d.x,z:d.z,r:d.r||0,v:0,st:0});if(cm[d.carId]){cm[d.carId].position.set(d.x,0,d.z);cm[d.carId].rotation.y=d.r||0}}toast('🚙 به جلوی خانه‌ات رسیدی!');closeBusiness()});
  sk.on('homeEntered',d=>{currentHomeId=d.id;lp.x=d.x;lp.z=d.z;me.inHome=d.id;sk.emit('mv',{x:lp.x,z:lp.z,r:lp.r,a:0});toast('🏠 وارد خانه شدی؛ E برای خواب، X برای خروج.')});
  sk.on('homeExited',d=>{currentHomeId=null;me.inHome=null;lp.x=d.x;lp.z=d.z;sk.emit('mv',{x:lp.x,z:lp.z,r:lp.r,a:0});toast('از خانه خارج شدی.')});
  sk.on('rested',d=>toast(d.message));sk.on('hotelResult',d=>{if(!d.ok)toast(d.reason);else{me.money=d.money;toast('🏨 شب خوبی داشته باشی! انرژی و گرسنگی بازیابی شد.')}});
@@ -267,7 +274,32 @@ sk.on('shopResult',d=>{if(d.ok){me.model=d.model;me.money=d.money;$('#hud').inne
  sk.on('c1',d=>{const c=cars[d.id];if(c)Object.assign(c,d)});
  sk.on('ph',d=>{const p=pl[d.id];if(p)p.ph=d.v});sk.on('posts',p=>{posts=p;rr2()});sk.on('stories',p=>{stories=p;rr2()});
  sk.on('msg',m=>{msgs.push(m);const my=m.k==='ig'?me.name:me.num;if(m.from!==my)toast('📩 پیام جدید از '+(m.k==='im'?(ct[m.from]||fmt(m.from)):m.from));rr2()})}
-function makeCarVisual(c){let g=null;if(c.model==='zamyad'&&zamyadTemplate){g=zamyadTemplate.clone(true);const box=new THREE.Box3().setFromObject(g),size=box.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;g.scale.setScalar(4.6/max);const b2=new THREE.Box3().setFromObject(g),center=b2.getCenter(new THREE.Vector3());g.position.set(-center.x,-b2.min.y,-center.z);g.fw=[];g.sp=[];g.userData.zamyad=true;}if(!g)g=carMesh(c.color||0x4778a8);return g}
+function addCockpit(g){
+ const dark=M(0x171d25,{roughness:.55}),dash=M(0x252d37,{roughness:.7}),screen=M(0x123b50,{emissive:0x087ca8,emissiveIntensity:.7,metalness:.25}),leather=M(0x202326,{roughness:.9}),silver=M(0x9ca3aa,{metalness:.8,roughness:.25});
+ g.add(add(BX,dash,0,1.12,.72,1.82,.34,.72),add(BX,dark,0,1.34,.48,1.55,.34,.22),add(BX,screen,0,1.34,.88,.48,.22,.035));
+ g.add(add(BX,silver,-.48,1.34,.88,.08,.18,.035),add(BX,silver,.48,1.34,.88,.08,.18,.035));
+ const wheel=new THREE.Group();wheel.position.set(.52,1.32,.88);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.28,.045,10,28),leather);wheel.add(ring);
+ wheel.add(add(BX,leather,0,0,0,.08,.08,.08),add(BX,leather,0,0,-.01,.045,.48,.07),add(BX,leather,0,0,-.01,.48,.045,.07));
+ g.add(wheel);g.userData.steeringWheel=wheel;
+ const gear=new THREE.Group();gear.position.set(.36,.82,.12);
+ gear.add(add(BX,dark,0,.12,0,.22,.24,.34));
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.34,10),silver);shaft.position.set(0,.38,0);shaft.rotation.x=-.2;gear.add(shaft);
+ const knob=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),leather);knob.position.set(0,.56,-.035);gear.add(knob);g.add(gear);g.userData.gearLever=gear;
+ [-.55,.55].forEach(x=>g.add(add(BX,leather,x,.72,-.72,.55,.72,.62),add(BX,leather,x,1.2,-.92,.52,.34,.2)));
+ g.add(add(BX,screen,-.02,1.0,.91,.38,.12,.025));
+ for(let i=0;i<3;i++)g.add(add(BX,silver,-.35+i*.35,1.0,.91,.055,.055,.025));
+ return g;
+}
+function makeCarVisual(c){
+ let g=null;
+ if(c.model==='zamyad'&&zamyadTemplate){
+  g=zamyadTemplate.clone(true);const box=new THREE.Box3().setFromObject(g),size=box.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
+  g.scale.setScalar(4.6/max);const b2=new THREE.Box3().setFromObject(g),center=b2.getCenter(new THREE.Vector3());
+  g.position.set(-center.x,-b2.min.y,-center.z);g.fw=[];g.sp=[];g.userData.zamyad=true;
+ }else g=carMesh(c.color||0x4778a8);
+ addCockpit(g);return g
+}
 function replaceCarVisuals(){for(const id in cars){if(cars[id].model==='zamyad'){const old=cm[id];if(old)sc.remove(old);cm[id]=makeCarVisual(cars[id]);cm[id].position.set(cars[id].x,0,cars[id].z);cm[id].rotation.y=cars[id].r;sc.add(cm[id])}}}
 function carsU(){for(const id in cars){if(!cm[id]){cm[id]=makeCarVisual(cars[id]);cm[id].position.set(cars[id].x,0,cars[id].z);cm[id].rotation.y=cars[id].r;sc.add(cm[id])}}}
 const rr2=()=>{if($('#ph').classList.contains('on'))render()};
@@ -279,7 +311,7 @@ function spawnShiftVisitor(d){if(!ready||!sc)return;const pos={phone:[138,132],c
 function updateShiftVisitors(dt,tg){for(let i=shiftVisitors.length-1;i>=0;i--){const v=shiftVisitors[i],dx=v.x-v.m.position.x,dz=v.z-v.m.position.z,dist=Math.hypot(dx,dz);if(dist>.25){v.m.position.x+=dx/dist*Math.min(dist,dt*1.3);v.m.position.z+=dz/dist*Math.min(dist,dt*1.3);v.m.rotation.y=Math.atan2(dx,dz);v.m.legs[0].rotation.x=Math.sin(Date.now()/100)*.3;v.m.legs[1].rotation.x=-v.m.legs[0].rotation.x;}v.life-=dt;if(v.life<=0){sc.remove(v.m);shiftVisitors.splice(i,1)}}}
 const businessPoints=[{name:'فروشگاه موبایل',x:138,z:138},{name:'کافه',x:162,z:138},{name:'رستوران',x:138,z:162},{name:'پاساژ لباس',x:162,z:162},{name:'هتل',x:150,z:-150},{name:'املاک',x:-148,z:140},{name:'کلانتری',x:-90,z:-90}];
 function startMission(kind='delivery'){missionKind=kind;missionActive=true;const m={delivery:['بسته را به کافه برسان',35],barista:['سفارش مشتری را به کافه برسان',25],shop:['به فروشگاه لباس برو و شیفت را تمام کن',30]}[kind];toast('🎯 '+m[0]);$('#jobbox').innerHTML='🎯 '+m[0]+'<br>پاداش: $'+m[1];}
-function openProperty(id){const p=properties.find(x=>x.id===id);if(!p)return;const owned=(me.houses||[]).some(x=>x.id===id);let body=`<h3>🏠 ${p.name}</h3><p>📍 آدرس: ${p.address}</p><p>💵 موجودی: $${me.money||0}</p>`;if(owned)body+=`<button onclick="sk.emit('enterHome','${id}')">ورود به خانه</button><button onclick="sk.emit('enterHome','${id}')">رفتن داخل و استراحت</button>`;else body+=`<p>قیمت: $${p.price}</p><button onclick="sk.emit('buyProperty','${id}')">خرید این خانه</button>`;body+='<button onclick="closeBusiness()">بستن</button>';$('#bizContent').innerHTML=body;$('#bizPanel').style.display='flex'}
+function openProperty(id){const p=properties.find(x=>x.id===id);if(!p)return;const owned=(me.houses||[]).some(x=>x.id===id);let body=`<h3>🏠 ${p.name}</h3><p>📍 آدرس: ${p.address}</p><p>💵 موجودی: $${me.money||0}</p>`;if(owned)body+=`<button onclick="sk.emit('goHome','${id}')">🚙 رفتن با ماشین به جلوی خانه</button><button onclick="sk.emit('enterHome','${id}')">ورود به خانه</button><button onclick="sk.emit('enterHome','${id}')">رفتن داخل و استراحت</button>`;else body+=`<p>قیمت: $${p.price}</p><button onclick="sk.emit('buyProperty','${id}')">خرید این خانه</button>`;body+='<button onclick="closeBusiness()">بستن</button>';$('#bizContent').innerHTML=body;$('#bizPanel').style.display='flex'}
 function openHotel(){const body=`<h3>🏨 هتل گرند سیتی</h3><p>اتاق یک‌شب: $45</p><p>با رزرو اتاق می‌خوابی و گرسنگی‌ات به ۱۰۰٪ برمی‌گردد.</p><button onclick="sk.emit('hotelStay')">رزرو اتاق و استراحت</button><button onclick="closeBusiness()">بستن</button>`;$('#bizContent').innerHTML=body;$('#bizPanel').style.display='flex'}
 function exitHome(){if(currentHomeId)sk.emit('exitHome',currentHomeId)}
 function interact(){
@@ -334,6 +366,10 @@ js.ontouchend=js.ontouchcancel=e=>{jt=null;jx=jy=0;jk.style.transform=''};
 $('#bf').onclick=()=>fkey();$('#bp').onclick=()=>tph();if($('#be'))$('#be').onclick=()=>interact();
 $('#bb').onpointerdown=e=>{e.preventDefault();keys[' ']=1;e.target.classList.add('on')};$('#bb').onpointerup=$('#bb').onpointercancel=e=>{keys[' ']=0;e.target.classList.remove('on')};
 $('#br').onpointerdown=e=>{e.preventDefault();keys.shift=!keys.shift;e.target.classList.toggle('on',!!keys.shift)};
+function toggleCameraMode(){firstPerson=!firstPerson;$('#viewBtn').textContent=firstPerson?'🎥 نمای سوم‌شخص':'🎥 نمای اول‌شخص';toast(firstPerson?'نمای اول‌شخص فعال شد':'نمای سوم‌شخص فعال شد')}
+function cycleRadio(){radioStation=(radioStation+1)%4;radioOn=true;const names=['CITY FM','POP RADIO','NEWS 24','LO-FI DRIVE'];$('#carHud').textContent='♫ '+names[radioStation];toast('رادیو: '+names[radioStation])}
+window.toggleCameraMode=toggleCameraMode;
+window.addEventListener('keydown',e=>{if(e.code==='KeyV')toggleCameraMode();if(e.code==='KeyR'&&pl[me&&me.id]?.car)cycleRadio()});
 // ---------- loop ----------
 const clk=new THREE.Clock();let nt=0;
 function drive(c,dt){
@@ -378,7 +414,17 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05
    m.rotation.y=mine?r:la(m.rotation.y,r,k);m.ph=(m.ph||0)+dt*a*1.8;const s=Math.sin(m.ph)*Math.min(a/5,1.3)*.7;m.legs[0].rotation.x=s;m.legs[1].rotation.x=-s;m.arms[0].rotation.x=-s;m.arms[1].rotation.x=s}const q=m.pq=(m.pq||0)+((P.ph?1:0)-(m.pq||0))*Math.min(1,dt*6);m.phone.visible=q>.03;if(q>.01){const a1=m.arms[1];a1.rotation.x+=(-1.75-a1.rotation.x)*q;a1.rotation.z=-.35*q}else m.arms[1].rotation.z=0}
  const tg=mc&&cm[mp.car]?cm[mp.car].position:new THREE.Vector3(lp.x,0,lp.z);npcU(dt,tg);updateShiftVisitors(dt,tg);updatePolice(dt,tg);
  if(mc&&!drag&&Math.abs(mc.v||0)>1&&mp.seat==='d')cy=la(cy,cm[mp.car].rotation.y,dt*2);
- const cv=cy+(selfie?Math.PI:0),d=mc?10:(selfie?4:6),hr=Math.cos(cp)*d;cam.position.set(tg.x-Math.sin(cv)*hr,Math.sin(cp)*d+1.8,tg.z-Math.cos(cv)*hr);cam.lookAt(tg.x,1.4,tg.z);
+ const cv=cy+(selfie?Math.PI:0),d=mc?10:(selfie?4:6),hr=Math.cos(cp)*d;
+ if(firstPerson){
+  const heading=mc?cm[mp.car].rotation.y:(lp.r+cy),side=mc?.48:0,forward=mc?.25:0;
+  const eyeX=tg.x+Math.cos(heading)*side+Math.sin(heading)*forward,eyeZ=tg.z-Math.sin(heading)*side+Math.cos(heading)*forward;
+  cam.position.set(eyeX,mc?1.48:1.68,eyeZ);cam.lookAt(eyeX+Math.sin(heading)*8,mc?1.38:1.55,eyeZ+Math.cos(heading)*8);
+ }else{cam.position.set(tg.x-Math.sin(cv)*hr,Math.sin(cp)*d+1.8,tg.z-Math.cos(cv)*hr);cam.lookAt(tg.x,1.4,tg.z)}
+ if(mc&&mp.seat==='d'){
+  $('#carHud').style.display='block';$('#carHud').textContent=(mc.v<-.25?'R':Math.abs(mc.v)<.25?'N':'D')+' · '+(radioOn?['CITY FM','POP RADIO','NEWS 24','LO-FI DRIVE'][radioStation]:'RADIO OFF')+' · '+Math.round(Math.abs(mc.v)*3.6)+' km/h';
+  const wheel=cm[mp.car]?.userData.steeringWheel,gear=cm[mp.car]?.userData.gearLever;
+  if(wheel)wheel.rotation.z=-(mc.st||0)*1.7;if(gear)gear.rotation.x=mc.v<-.25?-.16:mc.v>.25?.08:0;
+ }else $('#carHud').style.display='none';
  sun.position.set(tg.x+60,100,tg.z+40);sun.target.position.copy(tg);
  const gm=gameMinutes(),night=gm<360||gm>=1080;
  const daylight=clamp((Math.sin((gm-360)/720*Math.PI)+.08)/1.08,0,1);

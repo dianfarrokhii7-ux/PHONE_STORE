@@ -55,6 +55,15 @@ io.on('connection',s=>{let u;
  'iPhone 17 Air':650,'iPhone 17e':520,'iPhone 16 Plus':520,'iPhone 16e':420,'iPhone 15 Pro Max':570,'iPhone 15 Pro':520,'iPhone 15 Plus':450,'iPhone 14 Pro Max':490,'iPhone 14 Pro':450,'iPhone 14':350,'iPhone 13':290,'iPhone 13 mini':250,'iPhone 12':210,
  'Samsung Galaxy S26 Edge':690,'Samsung Galaxy S25 Ultra':760,'Samsung Galaxy S25+':650,'Samsung Galaxy S25':560,'Samsung Galaxy S24 Ultra':620,'Samsung Galaxy S24+':520,'Samsung Galaxy S24':450,'Samsung Galaxy S23 Ultra':490,'Samsung Galaxy S23':360,'Samsung Galaxy S22':290,'Samsung Galaxy Z Fold 6':760,'Samsung Galaxy Z Flip 6':620,'Samsung Galaxy Z Fold 5':620,'Samsung Galaxy Z Flip 5':510,'Samsung Galaxy A36':260,'Samsung Galaxy A26':210,'Samsung Galaxy A16':160,'Samsung Galaxy M55':280,'Samsung Galaxy M35':220,'Samsung Galaxy F55':260};const cost=prices[model];if(!cost||u.money<cost)return s.emit('shopResult',{ok:false,reason:'پول کافی نیست'});u.money-=cost;u.model=model;saveUsers();s.emit('shopResult',{ok:true,model,money:u.money});io.emit('pl',list())}));
  s.on('buyProperty',g(id=>{const p=properties.find(x=>x.id===id);if(!p)return; if(Math.hypot(u.x-p.x,u.z-p.z)>13)return s.emit('propertyResult',{ok:false,reason:'برای خرید باید جلوی ملک باشی'});u.houses=u.houses||[];if(u.houses.some(x=>x.id===id))return s.emit('propertyResult',{ok:true,owned:true,property:p,houses:u.houses});if((u.money||0)<p.price)return s.emit('propertyResult',{ok:false,reason:'موجودی کافی نیست'});u.money-=p.price;u.houses.push({id:p.id,address:p.address,name:p.name});saveUsers();s.emit('propertyResult',{ok:true,property:p,houses:u.houses,money:u.money});s.emit('balance',{money:u.money,reason:'خانه خریداری شد؛ آدرس در املاک تو ذخیره شد.'});io.emit('pl',list())}));
+ s.on('goHome',g(id=>{
+  const p=properties.find(x=>x.id===id);
+  if(!p||!(u.houses||[]).some(x=>x.id===id))return s.emit('homeTravel',{error:'این ملک برای تو نیست'});
+  const x=p.x+3.5,z=p.z+12.5,r=Math.PI;
+  if(u.car){const c=C[u.car];if(c){c.x=x;c.z=z;c.r=r;c.v=0;c.st=0;c.input=null;}}
+  u.x=x;u.z=z;u.r=r;u.inHome=null;
+  s.emit('homeTravel',{x,z,r,carId:u.car||null});
+  io.emit('cars',C);io.emit('pl',list());
+ }));
  s.on('enterHome',g(id=>{const p=properties.find(x=>x.id===id);if(!p||!(u.houses||[]).some(x=>x.id===id)||Math.hypot(u.x-p.x,u.z-p.z)>14)return;s.emit('homeEntered',{x:p.insideX,z:p.insideZ,id,address:p.address});u.inHome=id;u.x=p.insideX;u.z=p.insideZ}));
  s.on('exitHome',g(id=>{const p=properties.find(x=>x.id===id);if(!p||u.inHome!==id)return;u.inHome=null;u.x=p.x+0.5;u.z=p.z+11;s.emit('homeExited',{x:u.x,z:u.z});}));
  s.on('sleep',g(()=>{if(!u.inHome)return;u.hunger=100;u.wantedUntil=0;worldMinutesOffset=420;worldClockStart=Date.now();io.emit('worldTime',{minutes:420});saveUsers();s.emit('hunger',{value:u.hunger});s.emit('rested',{message:'استراحت کردی؛ انرژی و گرسنگی بازیابی شد.'});s.emit('balance',{money:u.money||0,reason:'صبح بخیر!'});}));
